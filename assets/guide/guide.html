@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{.Policy}}">
+<title>{{.Title}} · 補檔指南 A{{.ID}}</title>
+<style>
+{{.Style}}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="brand">
+<svg viewBox="0 0 22 25" aria-hidden="true"><path fill="currentColor" d="M0 4Q0 0 4 0H18Q22 0 22 4V25L11 19 0 25Z"/><path fill="white" d="M8 5L16 10 8 15Z"/></svg>
+YT Marker <span>補檔指南</span>
+{{if .Watch}}<a class="watch" href="{{.Watch}}" target="_blank" rel="noopener noreferrer">
+<svg viewBox="0 0 20 14" aria-hidden="true"><rect width="20" height="14" rx="4" fill="#ff3248"/><path d="M8 3.5L14 7 8 10.5Z" fill="white"/></svg>在 YouTube 播放</a>{{end}}
+</div>
+<h1>{{.Title}}</h1>
+<div class="meta">
+{{if .Final}}<b>定稿</b>{{end}}{{if .Partial}}<b class="partial">部分結果</b>{{end}}
+<span>分析 A{{.ID}}{{if .Version}} · 逐字稿 T{{.Version}}{{end}}</span>
+{{if .Duration}}<span>片長 {{.Duration}}</span>{{end}}
+<span>{{if .Watch}}點時間或標題，從該段開始播放{{else}}僅提供相對時間，未連結影片{{end}}</span>
+</div>
+</header>
+<main>
+<div class="bar" hidden>
+<nav aria-label="切換清單">
+<div class="tabs">{{range .Sections}}<button aria-controls="{{.Key}}" aria-pressed="false">{{.Name}}<span>{{len .Entries}}</span></button>{{end}}</div>
+<span id="count" role="status"></span>
+</nav>
+<div class="tools">
+<label class="search"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
+<input type="search" aria-label="搜尋目前清單" placeholder="搜尋標題、摘要或關鍵字" autocomplete="off"></label>
+<select aria-label="篩選開始時間"><option value="">全部時間</option></select>
+<button id="density" aria-pressed="false">只看標題</button>
+</div>
+</div>
+{{range .Sections}}
+<section id="{{.Key}}" aria-label="{{.Name}}">
+<h2>{{.Name}} · {{len .Entries}}</h2>
+{{range .Entries}}
+<article data-start="{{.Second}}">
+<div class="stamp">
+{{if .Play}}<a class="time" href="{{.Play}}" target="_blank" rel="noopener noreferrer" aria-label="從 {{.Start}} 播放"><svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2 0L12 6 2 12Z"/></svg>{{.Start}}</a>
+{{else}}<span class="time">{{.Start}}</span>{{end}}
+{{if .End}}<span class="end">至 {{.End}}</span>{{end}}
+</div>
+<div>
+{{if .Category}}<span class="badge">{{.Category}}</span>{{end}}
+<h3>{{if .Play}}<a href="{{.Play}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a>{{else}}{{.Title}}{{end}}</h3>
+<div class="body">
+{{if .Summary}}<p>{{.Summary}}</p>{{end}}
+{{if .Focus}}{{if .Jump}}<a class="focus" href="{{.Jump}}" target="_blank" rel="noopener noreferrer">跳到發言 {{.Focus}} ↗</a>{{else}}<span class="focus">發言 {{.Focus}}</span>{{end}}{{end}}
+{{if or .Quote .Reason}}<details><summary>{{if and .Quote .Reason}}查看原句與收錄原因{{else if .Quote}}查看原句{{else}}查看收錄原因{{end}}</summary>
+{{if .Quote}}<blockquote>{{.Quote}}</blockquote>{{end}}{{if .Reason}}<p>{{.Reason}}</p>{{end}}
+</details>{{end}}
+</div>
+</div>
+</article>
+{{end}}
+</section>
+{{end}}
+<div id="empty" hidden><p>目前清單沒有符合的結果。</p><button id="reset">清除篩選</button></div>
+</main>
+<footer><span>依逐字稿整理，時間與內容請以原片為準。</span><a href="#top">回到頂端 ↑</a></footer>
+<script>{{.Script}}</script>
+</body>
+</html>

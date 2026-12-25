@@ -1,0 +1,48 @@
+# Local settings, credentials and runtime data
+/data/
+config.json
+config.local.json
+omlx.json
+.env
+.env.*
+!.env.example
+.netrc
+*.netrc
+*.log
+web-password.bcrypt
+setup.token
+.setup-*
+.web-password-*
+marker.sqlite
+marker.sqlite-*
+tasks.sqlite
+tasks.sqlite-*
+.lock
+
+# Go build, test and release outputs
+/yt-marker
+/yt-marker.next
+/release/
+/tools/
+*.test
+/coverage.out
+/coverage.html
+
+# Svelte, Vite and npm
+node_modules/
+/web/dist/
+/web/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Local Python and browser test environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/test-results/
+/playwright-report/
+
+# Local editor and OS files
+.DS_Store
+*.swp

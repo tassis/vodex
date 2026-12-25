@@ -1,0 +1,10 @@
+{
+  "listen": "127.0.0.1",
+  "allowedHosts": [],
+  "endpoint": "http://127.0.0.1:8000/v1",
+  "secret": "",
+  "asr": "whisper-large-v3-turbo-asr-fp16",
+  "llm": "qwen4",
+  "disableVAD": false,
+  "retainAudio": 1
+}
