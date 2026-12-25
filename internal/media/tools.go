@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"yt-marker/assets/locale"
 )
 
 // Jobs and diagnostics must resolve the same executable in the service's PATH.
@@ -21,9 +23,9 @@ func LookPath(name string) (string, error) {
 		if path, err := exec.LookPath("nodejs"); err == nil {
 			return path, nil
 		}
-		name = "Node.js（node 或 nodejs）"
+		name = locale.Media.Node
 	}
-	return "", fmt.Errorf("找不到可執行的 %s，請確認已安裝並加入服務帳號的 PATH", name)
+	return "", fmt.Errorf(locale.Media.MissingTool, name)
 }
 
 type toolProbe struct {
@@ -62,19 +64,19 @@ func (p toolProbe) check(ctx context.Context) Status {
 	if err != nil && p.bin == "yt-dlp" && ctx.Err() == nil {
 		// Older installations may have a version but lack the option used by jobs.
 		out, err = output(ctx, path, "--ignore-config", "--version")
-		result.Error = "無法使用 --js-runtimes，請更新 yt-dlp"
+		result.Error = locale.Media.UpdateDownloader
 	}
 	if err != nil {
-		result.Error = "無法執行版本檢查，請確認安裝與執行權限"
+		result.Error = locale.Media.CheckFailed
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			result.Error = "版本檢查逾時，請稍後再試"
+			result.Error = locale.Media.CheckTimedOut
 		}
 		return result
 	}
 	first, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
 	match := p.version.FindStringSubmatch(strings.TrimSpace(first))
 	if match == nil {
-		result.Error = "無法辨識版本，請確認執行檔是否正確"
+		result.Error = locale.Media.UnknownVersion
 	} else {
 		result.Version = match[1]
 	}

@@ -1,0 +1,1 @@
+逐句找主播要求剪成 Short、做精華、記時間軸等交代，包含沒有關鍵字的暗示。排除否定、引用留言和撤回。%s只回 {"commands":[{"type":"clip","category":"","summary":"事件摘要","from":1,"focus":2,"to":3}]}。type 可用 clip、mark、both 或 review。from 不晚於 focus，to 可以早於 focus。

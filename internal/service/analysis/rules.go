@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
 	"yt-marker/internal/provider"
@@ -110,7 +111,7 @@ func (u ruleUnit) decode(c []domain.Cue, b scanBlock, raw string) ([]domain.Mark
 	first, last := b.first-b.lo+1, b.end-b.lo
 	for i, d := range events {
 		if d.Focus < 1 || d.Focus > len(rows) {
-			return nil, fmt.Errorf("第 %d 筆的 focus 行號 %d 超出逐字稿範圍 1 到 %d", i+1, d.Focus, len(rows))
+			return nil, fmt.Errorf(locale.Analysis.InvalidFocus, i+1, d.Focus, len(rows))
 		}
 		// The same line can occur in several overlapping inputs. Only its
 		// owning block may emit it. The excerpt itself can cross boundaries.
@@ -118,13 +119,13 @@ func (u ruleUnit) decode(c []domain.Cue, b scanBlock, raw string) ([]domain.Mark
 			continue
 		}
 		if len(d.Tags) == 0 {
-			return nil, fmt.Errorf("第 %d 筆缺少規則標籤 tags", i+1)
+			return nil, fmt.Errorf(locale.Analysis.MissingTags, i+1)
 		}
 		if strings.TrimSpace(d.Summary) == "" {
-			return nil, fmt.Errorf("第 %d 筆缺少摘要 summary", i+1)
+			return nil, fmt.Errorf(locale.Analysis.MissingSummary, i+1)
 		}
 		if d.From < 1 || d.From > d.Focus || d.To < d.From || d.To > len(rows) {
-			return nil, fmt.Errorf("第 %d 筆的回看行號無效（from=%d、focus=%d、to=%d，共 %d 行）", i+1, d.From, d.Focus, d.To, len(rows))
+			return nil, fmt.Errorf(locale.Analysis.InvalidRange, i+1, d.From, d.Focus, d.To, len(rows))
 		}
 		q := rows[d.Focus-1]
 		a, z := rows[d.From-1].Start, rows[d.To-1].End
@@ -133,7 +134,7 @@ func (u ruleUnit) decode(c []domain.Cue, b scanBlock, raw string) ([]domain.Mark
 		for _, name := range d.Tags {
 			r, ok := allowed[name]
 			if !ok {
-				return nil, fmt.Errorf("第 %d 筆的 tags 包含未提供的規則名稱，請逐字使用規則的 name", i+1)
+				return nil, fmt.Errorf(locale.Analysis.UnknownTag, i+1)
 			}
 			before = max(before, r.Before)
 			after = max(after, r.After)
@@ -142,7 +143,7 @@ func (u ruleUnit) decode(c []domain.Cue, b scanBlock, raw string) ([]domain.Mark
 		a = max(a, q.Start-float64(60*before))
 		z = min(z, q.End+float64(60*after))
 		if z <= a {
-			return nil, fmt.Errorf("第 %d 筆的回看範圍沒有有效時長，請重新選擇 from 和 to", i+1)
+			return nil, fmt.Errorf(locale.Analysis.EmptyRange, i+1)
 		}
 		m.Excerpt = &domain.Excerpt{Start: a, End: z}
 		out = append(out, m)

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/web"
 )
 
@@ -15,7 +16,7 @@ func (s *handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&input) != nil || !s.auth.Login(w, r, input.Password) {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]string{"detail": "工作台密碼不正確，請使用首次設定時建立的管理員密碼。"})
+		json.NewEncoder(w).Encode(map[string]string{"detail": locale.API.IncorrectPassword})
 		return
 	}
 	json.NewEncoder(w).Encode(true)

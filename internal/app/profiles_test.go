@@ -38,7 +38,7 @@ func TestProtectedFactoryProfile(t *testing.T) {
 		t.Fatal(original)
 	}
 	copy := original[0]
-	copy.ID, copy.Revision, copy.Name = 0, 0, "我的版本"
+	copy.ID, copy.Revision, copy.Name = 0, 0, "My version"
 	// The caller cannot promote its copy or demote the real factory profile.
 	request("POST", "", copy, 200)
 	before := list()
@@ -46,7 +46,7 @@ func TestProtectedFactoryProfile(t *testing.T) {
 		t.Fatal(before)
 	}
 	edit := original[0]
-	edit.Builtin, edit.Name, edit.Rules = false, "覆寫", nil
+	edit.Builtin, edit.Name, edit.Rules = false, "Overwrite", nil
 	request("POST", "", edit, 400)
 	request("POST", "/1/delete", nil, 400)
 	request("POST", "/99/default", nil, 400)

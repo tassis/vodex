@@ -10,6 +10,7 @@ import (
 	"sort"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/provider"
 	"yt-marker/internal/service/analysis"
@@ -25,7 +26,7 @@ func (s *Service) canStartLive(except int64) error {
 		return err
 	}
 	if busy {
-		return errors.New("已有一場直播追錄中，請先結束該場")
+		return errors.New(locale.Live.AlreadyRecording)
 	}
 	return nil
 }
@@ -48,18 +49,18 @@ func (s *Service) controlLive(id int64, vid string) (bool, error) {
 		return false, err
 	}
 	if state == "done" || state == "cancelled" || (finishing && state != "failed") {
-		return false, errors.New("追錄已在收尾或已結束")
+		return false, errors.New(locale.Live.AlreadyFinished)
 	}
 	if state == "failed" {
 		state = "queued"
 	}
 	if vid != "" {
 		if !waiting || finishing {
-			return false, errors.New("僅能在等待復播時更換網址")
+			return false, errors.New(locale.Live.CannotSwitchURL)
 		}
-		_, err = tx.Exec("UPDATE jobs SET state=?,vid=?,stage='正在連線到復播網址',wait_since=? WHERE id=?", state, vid, time.Now().UnixMilli(), id)
+		_, err = tx.Exec("UPDATE jobs SET state=?,vid=?,stage=?,wait_since=? WHERE id=?", state, vid, locale.Live.ConnectingResume, time.Now().UnixMilli(), id)
 	} else {
-		_, err = tx.Exec("UPDATE jobs SET state=?,stage='結束追錄，正在保存',finishing=1 WHERE id=?", state, id)
+		_, err = tx.Exec("UPDATE jobs SET state=?,stage=?,finishing=1 WHERE id=?", state, locale.Live.Saving, id)
 	}
 	if err != nil {
 		return false, err
@@ -83,12 +84,12 @@ func (s *Service) retryLive(id int64) (bool, error) {
 		return false, err
 	}
 	defer tx.Rollback()
-	res, err := tx.Exec("UPDATE jobs SET state='queued',stage='等待重連' WHERE id=? AND state IN ('failed','cancelled')", id)
+	res, err := tx.Exec("UPDATE jobs SET state='queued',stage=? WHERE id=? AND state IN ('failed','cancelled')", locale.Live.ReconnectPending, id)
 	if err != nil {
 		return false, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return false, errors.New("目前無法重試")
+		return false, errors.New(locale.Live.CannotRetry)
 	}
 	// A user-initiated retry has a new deadline. Do not reuse an expired
 	// automatic recovery window or a stop request from an empty capture.
@@ -107,9 +108,9 @@ func (s *Service) takeLive(ctx context.Context) (*job, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	j := &job{Service: s, cfg: s.cfg, ctx: ctx, mode: "live", only: true}
-	err := s.db.QueryRowContext(ctx, `UPDATE jobs SET state='running',stage='連線至直播'
+	err := s.db.QueryRowContext(ctx, `UPDATE jobs SET state='running',stage=?
  WHERE id=(SELECT id FROM jobs WHERE state='queued' AND mode='live' ORDER BY id LIMIT 1)
- RETURNING id,vid`).Scan(&j.id, &j.vid)
+ RETURNING id,vid`, locale.Live.Connecting).Scan(&j.id, &j.vid)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +206,7 @@ func (j *job) liveAttempt(ctx context.Context, read streamReader, send func(audi
 			return e
 		}
 		connected = true
-		return j.Status("直播追錄中", 0)
+		return j.Status(locale.Live.Recording, 0)
 	}
 	err = read(attempt, vid, ready, send)
 	if ctx.Err() != nil {
@@ -224,7 +225,7 @@ func (j *job) liveAttempt(ctx context.Context, read streamReader, send func(audi
 		if _, err = j.db.ExecContext(ctx, "UPDATE jobs SET wait_since=? WHERE id=?", time.Now().UnixMilli(), j.id); err != nil {
 			return true, err
 		}
-		return false, j.Status("等待復播，正在重新連線", 0)
+		return false, j.Status(locale.Live.Reconnecting, 0)
 	}
 	delay := min(liveDelay(time.Since(time.UnixMilli(waiting))), time.Until(time.UnixMilli(waiting).Add(liveGrace)))
 	select {
@@ -252,7 +253,7 @@ func (j *job) processLive(read streamReader) error {
 		return err
 	}
 	if j.view.Source == "" {
-		j.view.Source = "直播追錄"
+		j.view.Source = locale.Live.Source
 	}
 	cues, err := j.files.LiveCues(j.id, j.view.LiveChunks)
 	if err != nil {
@@ -304,14 +305,14 @@ func (j *job) processLive(read streamReader) error {
 		return err
 	}
 	if len(cues) == 0 {
-		_, err := j.db.ExecContext(j.ctx, `UPDATE jobs SET state='cancelled',stage='追錄結束，尚未辨識到發言'
-		 WHERE id=? OR (state='waiting' AND id IN (SELECT job FROM analyses a JOIN transcript_versions v ON a.version=v.id WHERE v.producer=?))`, j.id, j.id)
+		_, err := j.db.ExecContext(j.ctx, `UPDATE jobs SET state='cancelled',stage=?
+		 WHERE id=? OR (state='waiting' AND id IN (SELECT job FROM analyses a JOIN transcript_versions v ON a.version=v.id WHERE v.producer=?))`, locale.Live.NoSpeech, j.id, j.id)
 		return err
 	}
 	if err := j.finishLive(); err != nil {
 		return err
 	}
-	if err := j.publish(cues, "直播追錄 · "+j.cfg.ASR+" · 時間由追錄開始起算"); err != nil {
+	if err := j.publish(cues, fmt.Sprintf(locale.Live.ModelSource, j.cfg.ASR)); err != nil {
 		return err
 	}
 	j.releaseAudio()
@@ -320,9 +321,9 @@ func (j *job) processLive(read streamReader) error {
 
 func (j *job) transcribePiece(cues []domain.Cue, p audioPiece, models domain.Selection) ([]domain.Cue, error) {
 	seconds := float64(len(p.pcm)) / 32000
-	rows, err := j.recognizer().PCM(j.ctx, p.pcm, fmt.Sprintf("直播第 %d 段", j.view.LiveChunks+1), true)
+	rows, err := j.recognizer().PCM(j.ctx, p.pcm, fmt.Sprintf(locale.Live.Chunk, j.view.LiveChunks+1), true)
 	if err != nil {
-		return nil, fmt.Errorf("直播轉錄失敗，先前逐字稿已保留：%w", err)
+		return nil, fmt.Errorf(locale.Live.TranscriptionFailed, err)
 	}
 	offset := j.view.Duration
 	start := len(cues)
@@ -331,7 +332,7 @@ func (j *job) transcribePiece(cues []domain.Cue, p audioPiece, models domain.Sel
 		if gap >= 1 {
 			j.view.LiveGaps = append(j.view.LiveGaps, domain.Excerpt{Start: offset, End: offset + gap})
 			if len(cues) > 0 {
-				cues = append(cues, domain.Cue{Start: offset, End: offset + gap, Text: fmt.Sprintf("〔追錄中斷約 %.0f 秒，期間未收錄〕", gap)})
+				cues = append(cues, domain.Cue{Start: offset, End: offset + gap, Text: fmt.Sprintf(locale.Live.Gap, gap)})
 			}
 			offset += gap
 		}

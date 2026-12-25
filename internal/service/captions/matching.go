@@ -6,6 +6,8 @@ import (
 	"unicode"
 
 	"github.com/longbridgeapp/opencc"
+
+	"yt-marker/assets/locale"
 )
 
 // The converter and its dictionaries live in the binary. Only search keys
@@ -45,7 +47,7 @@ func MatchKey(text string) string {
 func KeywordKeys(raw string, key func(string) string) []string {
 	seen := map[string]bool{}
 	var terms []string
-	for _, s := range strings.FieldsFunc(raw, func(r rune) bool { return strings.ContainsRune(",，、\n", r) }) {
+	for _, s := range strings.FieldsFunc(raw, func(r rune) bool { return strings.ContainsRune(locale.Patterns.KeywordSeparators, r) }) {
 		if t := key(s); t != "" && !seen[t] {
 			terms = append(terms, t)
 			seen[t] = true
@@ -54,6 +56,6 @@ func KeywordKeys(raw string, key func(string) string) []string {
 	return terms
 }
 
-var clean = regexp.MustCompile(`[\s，。！？、,.!?]+`)
+var clean = regexp.MustCompile(locale.Patterns.Punctuation)
 
 func Normalize(t string) string { return clean.ReplaceAllString(strings.ToLower(t), "") }

@@ -76,7 +76,7 @@ UPDATE jobs SET cleanup=1 WHERE id=?;
 SELECT id FROM jobs WHERE request_token=?;
 
 -- name: CreateJob :one
-INSERT INTO jobs(vid,title,mode,models,request_token) VALUES(?,?,?,?,?) RETURNING id;
+INSERT INTO jobs(vid,title,mode,models,request_token,stage) VALUES(?,?,?,?,?,?) RETURNING id;
 
 -- name: ListVideos :many
 SELECT v.id,coalesce(v.vid,'') AS vid,v.title,v.kind,

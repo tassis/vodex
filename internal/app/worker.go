@@ -8,6 +8,7 @@ import (
 	"log"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/config"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/service/analysis"
@@ -47,7 +48,7 @@ func (s *Service) claim(ctx context.Context, l *workerLane, kind int) (*job, err
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	j := &job{Service: s, cfg: s.cfg}
-	row, err := s.queries.ClaimJob(ctx, db.ClaimJobParams{Stage: "載入進度", Lane: kind})
+	row, err := s.queries.ClaimJob(ctx, db.ClaimJobParams{Stage: locale.Job.LoadingProgress, Lane: kind})
 	j.id, j.vid, j.mode = row.ID, row.Vid, row.Mode
 	if err != nil {
 		return nil, err
@@ -120,7 +121,7 @@ func (j *job) process() error {
 		return e
 	}
 	if len(cues) == 0 {
-		return errors.New("沒有可用逐字稿，請檢查字幕或模型")
+		return errors.New(locale.Job.MissingTranscript)
 	}
 	if j.only {
 		return nil
@@ -176,7 +177,7 @@ func (j *job) complete(source string, out []domain.Marker) error {
 		return err
 	}
 	if n == 0 {
-		return errors.New("任務已停止")
+		return errors.New(locale.Job.Stopped)
 	}
 	j.view.Markers = out
 	if err = store.WriteView(j.ctx, tx, j.id, j.view); err != nil {

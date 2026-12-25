@@ -17,6 +17,7 @@ import (
 
 	"golang.org/x/term"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/api"
 	"yt-marker/internal/app"
 	"yt-marker/internal/auth"
@@ -47,7 +48,7 @@ func Serve(ctx context.Context, dir, path string, cfg config.Config, port int) e
 	}
 	defer lock.Close()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		return errors.New("資料目錄已被其他服務使用")
+		return errors.New("data directory already in use")
 	}
 	return serveLocked(ctx, ln, root, path, cfg)
 }
@@ -92,9 +93,9 @@ func serveLocked(ctx context.Context, ln net.Listener, root, path string, cfg co
 		return err
 	}
 	addr := ln.Addr().(*net.TCPAddr)
-	log.Printf("YT Marker 監聽 %s · %s", addr, root)
+	log.Printf("YT Marker listening on %s using %s", addr, root)
 	if !addr.IP.IsLoopback() {
-		log.Print("請透過 HTTPS 反向代理或 VPN 設定及使用工作台。")
+		log.Print("Use an HTTPS reverse proxy or VPN for setup and access.")
 	}
 	var workbench site
 	if session == nil {
@@ -103,7 +104,7 @@ func serveLocked(ctx context.Context, ln net.Listener, root, path string, cfg co
 		}
 	} else {
 		defer session.Close()
-		log.Printf("首次設定請開啟 /setup，設定碼位於 %s", filepath.Join(root, "setup.token"))
+		log.Printf("Open /setup for first-time setup. The setup code is in %s", filepath.Join(root, "setup.token"))
 		if term.IsTerminal(int(os.Stderr.Fd())) {
 			host := addr.String()
 			if addr.IP.IsUnspecified() {
@@ -113,31 +114,31 @@ func serveLocked(ctx context.Context, ln net.Listener, root, path string, cfg co
 				}
 				host = net.JoinHostPort(loop, strconv.Itoa(addr.Port))
 			}
-			fmt.Fprintln(os.Stderr, "一次性設定連結", session.Link("http://"+host))
+			fmt.Fprintln(os.Stderr, "One-time setup link", session.Link("http://"+host))
 		}
 		workbench.handler = api.Setup(cfg.Settings, credentials, session.Needs, func(in setup.Input) error {
 			workbench.mu.Lock()
 			defer workbench.mu.Unlock()
 			if ctx.Err() != nil || workbench.app != nil {
-				return errors.New("首次設定已關閉")
+				return errors.New(locale.Setup.Closed)
 			}
 			updated, admin, err := session.Apply(in)
 			if err != nil {
 				return err
 			}
 			if err = workbench.start(ctx, root, updated, admin); err != nil {
-				log.Printf("啟動工作台失敗：%v", err)
-				return errors.New("設定已保存，工作台啟動失敗，請檢查服務日誌")
+				log.Printf("failed to start workspace: %v", err)
+				return errors.New(locale.Setup.StartFailed)
 			}
 			session.Close()
-			log.Print("首次設定完成，已啟動工作台與佇列")
+			log.Print("Setup complete. Workspace and job queue started.")
 			return nil
 		})
 	}
 	if addr.IP.IsUnspecified() {
-		log.Printf("請用主機實際 IP 和連接埠 %d 開啟工作台", addr.Port)
+		log.Printf("Open the workspace using the server IP address and port %d", addr.Port)
 	} else {
-		log.Printf("工作台 http://%s", addr)
+		log.Printf("Workspace at http://%s", addr)
 	}
 	srv := http.Server{Handler: &workbench, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second}
 	done := make(chan error, 1)

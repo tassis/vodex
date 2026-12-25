@@ -11,7 +11,7 @@ import (
 func (o *options) initCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "init-config",
-		Short: "建立設定檔，保留既有內容",
+		Short: "Create a configuration file without replacing an existing one",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return initFile(cmd, o.configPath(), true)
@@ -25,9 +25,9 @@ func initFile(cmd *cobra.Command, path string, reportExisting bool) error {
 		return err
 	}
 	if created {
-		fmt.Fprintf(cmd.OutOrStdout(), "已建立 %s，啟動後可在瀏覽器完成首次設定\n", path)
+		fmt.Fprintf(cmd.OutOrStdout(), "Created %s. Start the server to finish setup in your browser.\n", path)
 	} else if reportExisting {
-		fmt.Fprintf(cmd.OutOrStdout(), "已保留既有設定檔 %s\n", path)
+		fmt.Fprintf(cmd.OutOrStdout(), "Kept existing configuration at %s\n", path)
 	}
 	return nil
 }

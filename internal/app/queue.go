@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/service/analysis"
 	"yt-marker/internal/store"
@@ -36,16 +37,16 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 	}
 	if mode == "live" {
 		if vid == "" || sub != "" {
-			return 0, errors.New("請提供正在直播的 YouTube 連結")
+			return 0, errors.New(locale.Live.URLRequired)
 		}
 		if models.LiveMinutes == 0 {
 			models.Only = true
 		} else {
 			if models.LiveMinutes != 10 && models.LiveMinutes != 15 && models.LiveMinutes != 20 {
-				return 0, errors.New("直播分析區段須為 10、15 或 20 分鐘")
+				return 0, errors.New(locale.Live.InvalidWindow)
 			}
 			if models.Only || !models.AI || models.Profile == nil {
-				return 0, errors.New("直播分段分析需要判讀模型與分析設定檔")
+				return 0, errors.New(locale.Live.MissingProfile)
 			}
 		}
 		s.mu.Lock()
@@ -65,13 +66,13 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 		models.LLM = ""
 	}
 	if models.AI && models.LLM == "" {
-		return 0, errors.New("請選擇判讀模型")
+		return 0, errors.New(locale.Job.SelectAnalysisModel)
 	}
 	if (mode == "audio" || mode == "live" || mode == "retranscribe") && sub == "" && models.ASR == "" {
-		return 0, errors.New("請選擇語音轉錄模型")
+		return 0, errors.New(locale.Job.SelectSpeechModel)
 	}
 	if len(models.ASR) > 512 || len(models.LLM) > 512 {
-		return 0, errors.New("模型名稱過長")
+		return 0, errors.New(locale.Job.ModelNameTooLong)
 	}
 	if !models.AI {
 		models.Profile = nil
@@ -91,7 +92,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 	producer := *models
 	token := models.Request
 	if len(token) > 100 {
-		return 0, errors.New("請求識別碼過長")
+		return 0, errors.New(locale.Job.TokenTooLong)
 	}
 	producer.Request = ""
 	if split {
@@ -121,7 +122,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 			return 0, err
 		}
 	}
-	id, e := q.CreateJob(ctx, db.CreateJobParams{Vid: vid, Title: title, Mode: mode, Models: string(opts), RequestToken: request})
+	id, e := q.CreateJob(ctx, db.CreateJobParams{Stage: locale.Job.Pending, Vid: vid, Title: title, Mode: mode, Models: string(opts), RequestToken: request})
 	if e != nil {
 		return 0, e
 	}
@@ -129,7 +130,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 		version := models.Version
 		if version == 0 {
 			if version, e = q.VersionForAsset(ctx, sql.NullInt64{Int64: assetID, Valid: true}); e != nil {
-				return 0, errors.New("找不到來源逐字稿")
+				return 0, errors.New(locale.Job.MissingSource)
 			}
 		}
 		if e = store.AttachAnalysis(ctx, q, id, version); e != nil {
@@ -154,7 +155,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 				// Live timestamps are relative to capture and may span multiple URLs.
 				childVID = ""
 			}
-			child, e := q.CreateJob(ctx, db.CreateJobParams{Vid: childVID, Title: title, Mode: "rejudge", Models: string(data)})
+			child, e := q.CreateJob(ctx, db.CreateJobParams{Stage: locale.Job.Pending, Vid: childVID, Title: title, Mode: "rejudge", Models: string(data)})
 			if e != nil {
 				return 0, e
 			}
@@ -192,7 +193,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 		linked = filepath.Join(dir, "audio")
 		if e = os.Link(s.audioPath(reuse), linked); e != nil {
 			os.Remove(dir)
-			return 0, errors.New("無法讀取已保存的音訊")
+			return 0, errors.New(locale.Job.ReadRecording)
 		}
 	}
 	if sub != "" {

@@ -7,7 +7,7 @@ import (
 )
 
 func TestSuspectTimings(t *testing.T) {
-	const phrase = "這句話反覆出現在音樂中"
+	const phrase = "Repeated words during the music"
 	row := func(at float64, collapse bool) domain.Cue {
 		q := domain.Cue{Start: at, End: at + 1, Text: phrase}
 		for i := range 8 {

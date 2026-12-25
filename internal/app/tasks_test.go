@@ -23,10 +23,10 @@ func TestAutomaticTask(t *testing.T) {
 while [ "$#" -gt 0 ]; do
  case "$1" in
  --dump-single-json)
-   echo '{"title":"直播測試","subtitles":{"zh":[{"url":"fixture"}]}}'
+   echo '{"title":"Test stream","subtitles":{"zh":[{"url":"fixture"}]}}'
    exit 0;;
  -o)
-   printf 'WEBVTT\n\n00:01.000 --> 00:05.000\n這次換觀眾代班\n' > "${2%/*}/source.zh.vtt"
+   printf 'WEBVTT\n\n00:01.000 --> 00:05.000\nA viewer takes over\n' > "${2%/*}/source.zh.vtt"
    exit 0;;
  esac
  shift
@@ -48,7 +48,7 @@ exit 1
 		var raw string
 		switch {
 		case strings.Contains(system, `"chapters"`):
-			raw = `{"chapters":[{"title":"換人主持","summary":"觀眾代班","from":1}]}`
+			raw = `{"chapters":[{"title":"Host change","summary":"Viewer host","from":1}]}`
 		case strings.Contains(system, `"events"`):
 			raw = `{"events":[]}`
 		case strings.Contains(system, `"highlights"`):
@@ -136,7 +136,7 @@ exit 1
 	call("POST", fmt.Sprintf("/api/jobs/%d/rejudge", finished.AnalysisID), `{"models":{"ai":false}}`, 200)
 	run(3)
 	html := call("GET", finished.HTMLURL, "", 200)
-	if !strings.Contains(html.Body.String(), "換人主持") || !strings.Contains(html.Body.String(), "https://youtu.be/abcdefghijk") || !strings.HasPrefix(html.Header().Get("Content-Type"), "text/html") || !strings.Contains(html.Header().Get("Content-Disposition"), "yt-marker-A2.html") || !strings.Contains(html.Header().Get("Content-Security-Policy"), "sha256-") {
+	if !strings.Contains(html.Body.String(), "Host change") || !strings.Contains(html.Body.String(), "https://youtu.be/abcdefghijk") || !strings.HasPrefix(html.Header().Get("Content-Type"), "text/html") || !strings.Contains(html.Header().Get("Content-Disposition"), "yt-marker-A2.html") || !strings.Contains(html.Header().Get("Content-Security-Policy"), "sha256-") {
 		t.Fatalf("invalid download: %v %.200s", html.Header(), html.Body.String())
 	}
 	call("POST", "/api/jobs/2/delete", "{}", 200)

@@ -1,0 +1,16 @@
+{
+  "NotConfigured": "伺服器尚未設定 oMLX，請聯絡管理者",
+  "RequestFailed": "無法建立 oMLX 請求，請聯絡管理者",
+  "DNSFailed": "伺服器無法解析 oMLX 位址，請聯絡管理者",
+  "Unreachable": "無法連上 oMLX，請稍後重試或聯絡管理者",
+  "Refused": "oMLX 拒絕連線，請聯絡管理者",
+  "Busy": "oMLX 模型忙碌，請等待現有請求結束（HTTP 409）",
+  "Conflict": "oMLX 請求與目前設定衝突（HTTP 409）",
+  "HTTPError": "oMLX %s HTTP %d，請檢查 API 及模型 ID",
+  "InvalidResponse": "oMLX 回傳格式錯誤",
+  "MissingList": "找不到模型清單",
+  "MissingResult": "oMLX 未傳回判讀結果",
+  "MissingTimestamps": "語音模型未提供時間戳，請改選 Whisper",
+  "InvalidTimestamps": "語音模型回傳無效的時間戳",
+  "InvalidObject": "模型回覆的格式無效，請重試"
+}

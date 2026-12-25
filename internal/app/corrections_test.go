@@ -18,14 +18,14 @@ func TestCorrectionVersions(t *testing.T) {
 	must(t, err)
 	defer func() { s.db.Close() }()
 	ctx := context.Background()
-	_, err = s.create(ctx, "", "test", "subs", strings.ReplaceAll(sampleWorkflowSRT, "這段幫我留著", "小名"), nil, 0)
+	_, err = s.create(ctx, "", "test", "subs", strings.ReplaceAll(sampleWorkflowSRT, "Save this bit", "Jon"), nil, 0)
 	must(t, err)
 	j, err := s.take(ctx)
 	must(t, err)
 	must(t, j.process())
 	s.cancel()
 	j.ctx = ctx
-	j.view.Markers = []domain.Marker{{Type: "chapter", Title: "小名", Summary: "小名", Text: "小名"}}
+	j.view.Markers = []domain.Marker{{Type: "chapter", Title: "Jon", Summary: "Jon", Text: "Jon"}}
 	must(t, j.SaveProgress())
 	call := func(path, body string) string {
 		t.Helper()
@@ -39,7 +39,7 @@ func TestCorrectionVersions(t *testing.T) {
 		return strings.TrimSpace(rec.Body.String())
 	}
 	call("1/final", "{}")
-	turn := call("1/corrections", `{"replacements":[{"from":"小名","to":"小明"}]}`)
+	turn := call("1/corrections", `{"replacements":[{"from":"Jon","to":"John"}]}`)
 	for range 2 {
 		if call("1/chat/"+turn, `{"action":"apply"}`) != "2" {
 			t.Fatal("not idempotent")
@@ -79,12 +79,12 @@ func TestCorrectionVersions(t *testing.T) {
 	}
 	c, err := s.Page(ctx, 2, 0)
 	must(t, err)
-	if len(c) != 1 || c[0].Text != "小名" {
+	if len(c) != 1 || c[0].Text != "Jon" {
 		t.Fatal(c)
 	}
 	var title, text, orig string
 	must(t, s.db.QueryRow(`SELECT json_extract(data,'$.title'),json_extract(data,'$.text'),(SELECT json_extract(data,'$.title') FROM events WHERE job=1) FROM events WHERE job=2`).Scan(&title, &text, &orig))
-	if title != "小明" || text != "小名" || orig != "小名" {
+	if title != "John" || text != "Jon" || orig != "Jon" {
 		t.Fatal(title, text, orig)
 	}
 	call("2/unfinal", "{}")

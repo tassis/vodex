@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/auth"
 	"yt-marker/internal/config"
 )
@@ -41,7 +42,7 @@ func New(dir, path string, cfg config.Config, credentials *auth.Authenticator) (
 	}
 	name := filepath.Join(dir, "setup.token")
 	if abs, err := filepath.Abs(path); err != nil || abs == name {
-		return nil, errors.New("設定檔不可使用資料目錄的 setup.token 路徑")
+		return nil, errors.New("the configuration file cannot use the setup.token path")
 	}
 	token := rand.Text()
 	f, err := os.CreateTemp(dir, ".setup-*")
@@ -72,11 +73,11 @@ func (s *Session) Close() {
 // Keep successful steps if a filesystem error requires retrying the next one.
 func (s *Session) Apply(in Input) (config.Config, *auth.Authenticator, error) {
 	if s.token == "" || subtle.ConstantTimeCompare([]byte(s.token), []byte(in.Token)) != 1 {
-		return config.Config{}, nil, errors.New("設定碼不正確，請使用本次啟動的設定連結或 setup.token")
+		return config.Config{}, nil, errors.New(locale.Setup.InvalidToken)
 	}
 	if s.credentials == nil {
 		if in.Password != in.Confirm {
-			return config.Config{}, nil, errors.New("兩次輸入的管理員密碼不一致")
+			return config.Config{}, nil, errors.New(locale.Setup.PasswordMismatch)
 		}
 		if err := auth.ValidatePassword([]byte(in.Password)); err != nil {
 			return config.Config{}, nil, err
@@ -86,18 +87,18 @@ func (s *Session) Apply(in Input) (config.Config, *auth.Authenticator, error) {
 		if err := s.cfg.SetProvider(s.path, in.Endpoint, in.Secret); err != nil {
 			var fileErr *os.PathError
 			if errors.As(err, &fileErr) {
-				return config.Config{}, nil, errors.New("無法儲存模型設定，請檢查設定檔與目錄權限")
+				return config.Config{}, nil, errors.New(locale.Setup.SaveConfig)
 			}
 			return config.Config{}, nil, err
 		}
 	}
 	if s.credentials == nil {
 		if err := auth.CreatePassword(s.dir, []byte(in.Password)); err != nil {
-			return config.Config{}, nil, errors.New("無法建立管理員密碼，請檢查資料目錄權限或重啟以載入現有密碼")
+			return config.Config{}, nil, errors.New(locale.Setup.SavePassword)
 		}
 		a, err := auth.Load(s.dir)
 		if err != nil || a == nil {
-			return config.Config{}, nil, errors.New("無法載入密碼，請檢查資料目錄")
+			return config.Config{}, nil, errors.New(locale.Setup.LoadPassword)
 		}
 		s.credentials = a
 	}

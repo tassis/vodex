@@ -2,9 +2,11 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"os/exec"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/media"
 	"yt-marker/internal/provider"
 )
@@ -19,7 +21,7 @@ func (j *job) readStream(ctx context.Context, vid string, ready func() error, se
 		return e
 	}
 	if meta.Title != "" {
-		if _, e = j.db.ExecContext(ctx, "UPDATE jobs SET title=? WHERE id=? AND vid=? AND title=vid", meta.Title+" · 直播追錄", j.id, vid); e != nil {
+		if _, e = j.db.ExecContext(ctx, "UPDATE jobs SET title=? WHERE id=? AND vid=? AND title=vid", fmt.Sprintf(locale.Live.Title, meta.Title), j.id, vid); e != nil {
 			return e
 		}
 	}

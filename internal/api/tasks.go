@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/export"
 )
@@ -64,7 +65,7 @@ func taskError(err error) error {
 	case errors.Is(err, domain.ErrTaskInput):
 		return huma.Error400BadRequest(err.Error())
 	default:
-		return huma.Error500InternalServerError("無法處理任務")
+		return huma.Error500InternalServerError(locale.API.TaskFailed)
 	}
 }
 
@@ -81,7 +82,7 @@ func registerTasks(m chi.Router, s TaskService, authenticated bool) {
 	api := humachi.New(m, cfg)
 	huma.Register(api, huma.Operation{
 		Method: http.MethodPost, Path: "/api/tasks", OperationID: "submit-task",
-		Summary: "提交 YouTube 存檔並安排轉錄與分析", DefaultStatus: http.StatusAccepted,
+		Summary: "Queue a YouTube archive for transcription and analysis", DefaultStatus: http.StatusAccepted,
 		MaxBodyBytes: 16 << 10, Errors: []int{400, 403, 422, 500},
 	}, func(ctx context.Context, in *submitInput) (*acceptedTask, error) {
 		t, err := s.SubmitTask(ctx, in.Body.URL, in.Body.Mode)
@@ -93,7 +94,7 @@ func registerTasks(m chi.Router, s TaskService, authenticated bool) {
 	})
 	huma.Register(api, huma.Operation{
 		Method: http.MethodGet, Path: "/api/tasks/{id}", OperationID: "get-task",
-		Summary: "查詢目前階段與下載連結", Errors: []int{404, 500},
+		Summary: "Get task progress and download links", Errors: []int{404, 500},
 	}, func(ctx context.Context, in *taskInput) (*taskResponse, error) {
 		t, err := s.Task(ctx, in.ID)
 		if err != nil {
@@ -103,9 +104,9 @@ func registerTasks(m chi.Router, s TaskService, authenticated bool) {
 	})
 	huma.Register(api, huma.Operation{
 		Method: http.MethodGet, Path: "/api/tasks/{id}/guide.html", OperationID: "download-task-guide",
-		Summary: "下載任務首次分析完成的 HTML", Errors: []int{404, 409, 500},
+		Summary: "Download the first completed analysis as HTML", Errors: []int{404, 409, 500},
 		Responses: map[string]*huma.Response{
-			"200": {Description: "HTML 時間軸", Content: map[string]*huma.MediaType{"text/html": {Schema: &huma.Schema{Type: "string"}}}},
+			"200": {Description: "HTML timeline", Content: map[string]*huma.MediaType{"text/html": {Schema: &huma.Schema{Type: "string"}}}},
 		},
 	}, func(ctx context.Context, in *taskInput) (*htmlResponse, error) {
 		t, err := s.Task(ctx, in.ID)
@@ -113,7 +114,7 @@ func registerTasks(m chi.Router, s TaskService, authenticated bool) {
 			return nil, taskError(err)
 		}
 		if t.State != "done" {
-			return nil, huma.Error409Conflict("任務尚未完成")
+			return nil, huma.Error409Conflict(locale.API.TaskNotReady)
 		}
 		record, err := s.Guide(ctx, t.AnalysisID)
 		if err != nil {

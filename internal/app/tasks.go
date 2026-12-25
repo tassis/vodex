@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/media"
 )
@@ -16,23 +17,23 @@ import (
 func (s *Service) SubmitTask(ctx context.Context, url, mode string) (domain.Task, error) {
 	url = strings.TrimSpace(url)
 	if media.VideoID(url) == "" {
-		return domain.Task{}, fmt.Errorf("%w，請提供單部 YouTube 影片網址", domain.ErrTaskInput)
+		return domain.Task{}, fmt.Errorf(locale.API.TaskURLRequired, domain.ErrTaskInput)
 	}
 	if mode != "auto" && mode != "subs" && mode != "audio" {
-		return domain.Task{}, fmt.Errorf("%w，不支援此轉錄模式", domain.ErrTaskInput)
+		return domain.Task{}, fmt.Errorf(locale.API.UnsupportedTaskMode, domain.ErrTaskInput)
 	}
 	profiles, err := s.Profiles(ctx)
 	if err != nil {
 		return domain.Task{}, err
 	}
 	if len(profiles) == 0 || !profiles[0].Default {
-		return domain.Task{}, fmt.Errorf("%w，請先選擇預設分析設定檔", domain.ErrTaskInput)
+		return domain.Task{}, fmt.Errorf(locale.API.DefaultProfileRequired, domain.ErrTaskInput)
 	}
 	if s.cfg.Base == "" {
-		return domain.Task{}, fmt.Errorf("%w，請先設定伺服器的模型 API 位址", domain.ErrTaskInput)
+		return domain.Task{}, fmt.Errorf(locale.API.EndpointRequired, domain.ErrTaskInput)
 	}
 	if s.cfg.LLM == "" || (mode != "subs" && s.cfg.ASR == "") {
-		return domain.Task{}, fmt.Errorf("%w，請先設定伺服器預設模型", domain.ErrTaskInput)
+		return domain.Task{}, fmt.Errorf(locale.API.DefaultModelsRequired, domain.ErrTaskInput)
 	}
 	models := &domain.Selection{Workflow: true, AI: true, ASR: s.cfg.ASR, LLM: s.cfg.LLM, Profile: &profiles[0]}
 	id, err := s.Enqueue(ctx, domain.JobRequest{URL: url, Mode: mode, Models: models})
@@ -53,7 +54,7 @@ func (s *Service) Task(ctx context.Context, id int64) (domain.Task, error) {
 	t := domain.Task{TaskID: id, AnalysisID: row.AnalysisID, EventCount: row.EventCount}
 	switch {
 	case row.AnalysisID == 0:
-		t.Phase, t.State, t.Stage = "analysis", "failed", "原始分析已刪除"
+		t.Phase, t.State, t.Stage = "analysis", "failed", locale.API.AnalysisRemoved
 	case row.SourceState != "done":
 		t.Phase, t.State, t.Stage, t.Progress = "transcription", row.SourceState, row.SourceStage, int(row.SourceProgress)
 	default:

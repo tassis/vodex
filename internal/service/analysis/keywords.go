@@ -6,16 +6,17 @@ import (
 	"regexp"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
 	"yt-marker/internal/service/captions"
 	"yt-marker/internal/store"
 )
 
-var clip = regexp.MustCompile(`剪|精[華华]|shorts?|reels?|短影音|短片|短[視视][頻频]|切片|小[編编]上班`)
-var mark = regexp.MustCompile(`[時时][間间][軸轴戳點点]|[記记]一下|[幫帮]我[記记]|[標标]起[來来]|[標标記记][個个]?[時时][間间]|做[個个][記记][號号]|timestamp|mark一下`)
-var neg = regexp.MustCompile(`(?:不要|別|别|不用|不能|不可以|不准|不需要).{0,5}(?:剪|記|记|short|標|标)`)
-var quoted = regexp.MustCompile(`聊天室|他說|他説|他说|留言`)
+var clip = regexp.MustCompile(locale.Patterns.Clip)
+var mark = regexp.MustCompile(locale.Patterns.Mark)
+var neg = regexp.MustCompile(locale.Patterns.Negative)
+var quoted = regexp.MustCompile(locale.Patterns.Quote)
 
 type Match struct {
 	domain.Marker
@@ -121,7 +122,7 @@ func Preview(view *domain.Timeline, hits []Match, ai bool) {
 func (j *Run) Keywords(ctx context.Context, cues []domain.Cue, source string, terms string) (string, error) {
 	models := j.Selection
 	var e error
-	if e = j.Status("搜尋候選發言", 72); e != nil {
+	if e = j.Status(locale.Analysis.FindingCandidates, 72); e != nil {
 		return "", e
 	}
 	hits := Candidates(cues, terms, models.AI)
@@ -142,7 +143,7 @@ func (j *Run) Keywords(ctx context.Context, cues []domain.Cue, source string, te
 			return "", ctx.Err()
 		}
 		if models.AI {
-			if e = j.Status(fmt.Sprintf("主播指令判讀 %d / %d", n+1, len(hits)), 73+26*n/(len(hits)+len(blocks))); e != nil {
+			if e = j.Status(fmt.Sprintf(locale.Analysis.Classifying, n+1, len(hits)), 73+26*n/(len(hits)+len(blocks))); e != nil {
 				return "", e
 			}
 			w := contextWindow(cues, h, models.Before, models.After)
@@ -151,7 +152,7 @@ func (j *Run) Keywords(ctx context.Context, cues []domain.Cue, source string, te
 			if ok, err := store.Load(j.Dir, name, &d); err != nil {
 				return "", err
 			} else if !ok {
-				d, err = judge(j, fmt.Sprintf("指令 %d", n+1), func() (decision, error) { return classify(ctx, j.Backend, models.LLM, w.Lines, h.Text) })
+				d, err = judge(j, fmt.Sprintf(locale.Analysis.Command, n+1), func() (decision, error) { return classify(ctx, j.Backend, models.LLM, w.Lines, h.Text) })
 				if err != nil {
 					return "", err
 				}
@@ -188,10 +189,10 @@ func (j *Run) Keywords(ctx context.Context, cues []domain.Cue, source string, te
 			if e != nil {
 				return "", e
 			}
-			source += " · 全片分析"
+			source = fmt.Sprintf(locale.Analysis.FullScan, source)
 		}
 	} else {
-		source += " · 關鍵字"
+		source = fmt.Sprintf(locale.Analysis.Keywords, source)
 		j.View.Markers = out
 		if e = j.SaveProgress(); e != nil {
 			return "", e

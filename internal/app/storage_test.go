@@ -39,7 +39,7 @@ func TestFreshStoreIgnoresLegacyData(t *testing.T) {
 
 func TestPublishRollbackAndRecovery(t *testing.T) {
 	ctx := context.Background()
-	dir := filepath.Join(t.TempDir(), "測試 ?# data")
+	dir := filepath.Join(t.TempDir(), "café ?# data")
 	s, err := open(dir)
 	must(t, err)
 	id, err := s.create(ctx, "", "test", "subs", sampleWorkflowSRT, &domain.Selection{Workflow: true}, 0)
@@ -95,19 +95,19 @@ func TestProgressAndEventsRollbackTogether(t *testing.T) {
 	defer s.db.Close()
 	id, err := s.create(ctx, "", "test", "subs", sampleWorkflowSRT, nil, 0)
 	must(t, err)
-	j := job{Service: s, ctx: ctx, id: id, view: domain.Timeline{Ready: 1, Markers: []domain.Marker{{Type: "chapter", Title: "第一章"}}}}
+	j := job{Service: s, ctx: ctx, id: id, view: domain.Timeline{Ready: 1, Markers: []domain.Marker{{Type: "chapter", Title: "Chapter one"}}}}
 	must(t, j.SaveProgress())
 	_, err = s.db.Exec(`CREATE TRIGGER fail_event BEFORE INSERT ON events
  BEGIN SELECT raise(ABORT,'interrupt event'); END;`)
 	must(t, err)
 	j.view.Ready = 2
-	j.view.Markers[0].Title = "第二章"
+	j.view.Markers[0].Title = "Chapter two"
 	if err = j.SaveProgress(); err == nil {
 		t.Fatal("expected failed event update")
 	}
 	got, err := s.Timeline(ctx, id)
 	must(t, err)
-	if got.Ready != 1 || len(got.Markers) != 1 || got.Markers[0].Title != "第一章" {
+	if got.Ready != 1 || len(got.Markers) != 1 || got.Markers[0].Title != "Chapter one" {
 		t.Fatal(got)
 	}
 }
@@ -117,7 +117,7 @@ func TestSharedTranscriptFile(t *testing.T) {
 	must(t, os.Mkdir(filepath.Join(dir, "transcripts"), 0700))
 	f := store.Files(dir)
 	id := strings.Repeat("a", 64)
-	cues := []domain.Cue{{Start: 1, End: 2, Text: "原句"}}
+	cues := []domain.Cue{{Start: 1, End: 2, Text: "Quote"}}
 	must(t, f.Publish(id, cues))
 	path := filepath.Join(dir, "transcripts", id+".json.gz")
 	before, err := os.Stat(path)

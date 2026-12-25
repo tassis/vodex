@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/service/captions"
 	"yt-marker/internal/store"
@@ -47,7 +48,7 @@ func (s *Catalog) Page(ctx context.Context, id int64, index int) ([]domain.Cue, 
 		return nil, err
 	}
 	if index < 0 || int64(index) >= page.Ready {
-		return nil, errors.New("片段尚未完成")
+		return nil, errors.New(locale.Job.SegmentNotReady)
 	}
 	if page.Fingerprint != "" {
 		return s.files.Read(page.Fingerprint)
@@ -61,7 +62,7 @@ func (s *Catalog) Page(ctx context.Context, id int64, index int) ([]domain.Cue, 
 		return nil, err
 	}
 	if !ok {
-		return nil, errors.New("片段尚未完成")
+		return nil, errors.New(locale.Job.SegmentNotReady)
 	}
 	return part.Cues, nil
 }

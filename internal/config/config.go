@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yt-marker/assets/locale"
 )
 
 // Only the provider constructor needs the secret. Application and API
@@ -97,7 +99,7 @@ func parse(b []byte, listen string) (Config, error) {
 	}
 	file.Config = Default()
 	if err := json.Unmarshal(b, &file); err != nil {
-		return Config{}, errors.New("設定檔格式錯誤，請檢查 JSON 語法與欄位類型")
+		return Config{}, errors.New("invalid configuration, check the JSON syntax and field types")
 	}
 	c := file.Config
 	if listen != "" {
@@ -108,13 +110,13 @@ func parse(b []byte, listen string) (Config, error) {
 	}
 	if file.BaseLegacy != nil {
 		if c.Base != "" && c.Base != *file.BaseLegacy {
-			return Config{}, errors.New("設定檔的 endpoint 與舊欄位 base 不一致，請只保留一個")
+			return Config{}, errors.New("endpoint and legacy base differ, keep only one")
 		}
 		c.Base = *file.BaseLegacy
 	}
 	if file.KeyLegacy != nil {
 		if c.Key != "" && c.Key != *file.KeyLegacy {
-			return Config{}, errors.New("設定檔的 secret 與舊欄位 key 不一致，請只保留一個")
+			return Config{}, errors.New("secret and legacy key differ, keep only one")
 		}
 		c.Key = *file.KeyLegacy
 	}
@@ -122,10 +124,10 @@ func parse(b []byte, listen string) (Config, error) {
 		return Config{}, err
 	}
 	if c.RetainAudio < 0 {
-		return Config{}, errors.New("設定檔的 retainAudio 必須大於或等於 0")
+		return Config{}, errors.New("retainAudio must be non-negative")
 	}
 	if c.AI && (c.LLM == "" || c.Base == "") {
-		return Config{}, errors.New("設定檔啟用 ai 時須指定 endpoint 和 llm")
+		return Config{}, errors.New("ai requires endpoint and llm")
 	}
 	return c, nil
 }
@@ -135,14 +137,14 @@ func (c *Config) validateProvider() error {
 	if c.Base != "" {
 		u, err := url.Parse(c.Base)
 		if err != nil || u.Hostname() == "" || u.User != nil || strings.ContainsAny(c.Base, "?#") || (u.Scheme != "http" && u.Scheme != "https") {
-			return errors.New("設定檔的 endpoint 必須是 HTTP(S) API 位址，不可包含帳密、查詢參數或片段")
+			return errors.New(locale.Setup.InvalidEndpoint)
 		}
 		if !strings.HasSuffix(c.Base, "/v1") {
 			c.Base += "/v1"
 		}
 	}
 	if strings.ContainsAny(c.Key, "\r\n") {
-		return errors.New("設定檔的 secret 不可包含換行")
+		return errors.New(locale.Setup.InvalidSecret)
 	}
 	return nil
 }

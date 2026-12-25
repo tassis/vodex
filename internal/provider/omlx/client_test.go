@@ -18,8 +18,8 @@ import (
 
 func TestWhisperWindowEnd(t *testing.T) {
 	rows, err := timedSpeech([]domain.Cue{
-		{Start: 28.58, End: 29.98, Text: "說話"},
-		{Start: 47, End: 47, Text: "剪", Words: []domain.Word{{Word: "剪", Start: 47}}},
+		{Start: 28.58, End: 29.98, Text: "Speech"},
+		{Start: 47, End: 47, Text: "Cut", Words: []domain.Word{{Word: "Cut", Start: 47}}},
 		{Start: 303.96, End: 303.96, Text: " "},
 	})
 	if err != nil {
@@ -28,7 +28,7 @@ func TestWhisperWindowEnd(t *testing.T) {
 	if len(rows) != 2 || rows[1].Words != nil || rows[1].Start != 47 {
 		t.Fatal(rows)
 	}
-	if _, err = timedSpeech([]domain.Cue{{Start: 20, End: 12, Text: "反向"}}); err == nil {
+	if _, err = timedSpeech([]domain.Cue{{Start: 20, End: 12, Text: "Reversed"}}); err == nil {
 		t.Fatal("accepted reversed timestamp")
 	}
 }

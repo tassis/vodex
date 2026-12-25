@@ -25,7 +25,7 @@ func (q *Queries) CreateAnalysis(ctx context.Context, arg CreateAnalysisParams) 
 }
 
 const createJob = `-- name: CreateJob :one
-INSERT INTO jobs(vid,title,mode,models,request_token) VALUES(?,?,?,?,?) RETURNING id
+INSERT INTO jobs(vid,title,mode,models,request_token,stage) VALUES(?,?,?,?,?,?) RETURNING id
 `
 
 type CreateJobParams struct {
@@ -34,6 +34,7 @@ type CreateJobParams struct {
 	Mode         string
 	Models       string
 	RequestToken sql.NullString
+	Stage        string
 }
 
 func (q *Queries) CreateJob(ctx context.Context, arg CreateJobParams) (int64, error) {
@@ -43,6 +44,7 @@ func (q *Queries) CreateJob(ctx context.Context, arg CreateJobParams) (int64, er
 		arg.Mode,
 		arg.Models,
 		arg.RequestToken,
+		arg.Stage,
 	)
 	var id int64
 	err := row.Scan(&id)

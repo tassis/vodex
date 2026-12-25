@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/provider"
 )
 
@@ -60,7 +61,7 @@ func appendTracks(out []provider.SubtitleTrack, tracks map[string][]track, autom
 func (Source) DownloadAudio(ctx context.Context, id, path string) error {
 	_, err := archive(ctx, 2*time.Hour, id, "-f", "bestaudio/best", "-o", path, "--fixup", "never")
 	if err != nil {
-		return errors.New("音訊下載失敗，請重試或匯入字幕")
+		return errors.New(locale.Media.DownloadFailed)
 	}
 	return nil
 }

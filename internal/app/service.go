@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/config"
 	"yt-marker/internal/media"
 	"yt-marker/internal/provider"
@@ -60,7 +61,7 @@ func (s *Service) notify() {
 
 func (s *Service) CheckTools(ctx context.Context) ([]media.Status, error) {
 	if !s.checkingTools.CompareAndSwap(false, true) {
-		return nil, errors.New("伺服器正在執行健檢，請稍後再試")
+		return nil, errors.New(locale.Job.HealthCheckBusy)
 	}
 	defer s.checkingTools.Store(false)
 	return media.Inspect(ctx), nil

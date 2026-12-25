@@ -5,13 +5,16 @@ import (
 	"strings"
 	"testing"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
+	"yt-marker/internal/testutil"
 )
 
 func TestProfilePrompts(t *testing.T) {
-	p := domain.Profile{Detail: "標準", ChapterPrompt: "保留每場對戰的開始", Preference: "精彩逆轉", Full: true}
+	expected := promptExpectations(t)
+	p := domain.Profile{Detail: locale.Profile.Standard, ChapterPrompt: "Keep each match start", Preference: "Big comeback", Full: true}
 	chapter := Unit(&p, "chapter", 6, 15)
-	if !strings.Contains(chapter, p.ChapterPrompt) || !strings.Contains(chapter, "15 分鐘") || strings.Contains(chapter, "每個區段最長約五分鐘") || strings.Contains(chapter, p.Preference) {
+	if !strings.Contains(chapter, p.ChapterPrompt) || !strings.Contains(chapter, expected.LiveWindow) || strings.Contains(chapter, expected.ArchiveWindow) || strings.Contains(chapter, p.Preference) {
 		t.Fatal(chapter)
 	}
 	highlight := Unit(&p, "highlight", 6, 0)
@@ -19,19 +22,20 @@ func TestProfilePrompts(t *testing.T) {
 		t.Fatal(highlight)
 	}
 	for _, key := range []string{"chapter", "commands", "highlight"} {
-		text := Final(RetryUnit(Unit(&p, key, 6, 0), errors.New("格式錯誤")))
-		if !strings.Contains(text, "格式錯誤") || strings.Count(text, "/no_think") != 1 {
+		text := Final(RetryUnit(Unit(&p, key, 6, 0), errors.New("Format error")))
+		if !strings.Contains(text, "Format error") || strings.Count(text, "/no_think") != 1 {
 			t.Fatal(key)
 		}
 	}
 }
 
 func TestRuleInstructions(t *testing.T) {
+	expected := promptExpectations(t)
 	rules, err := DefaultRules()
 	if err != nil || len(rules) < 2 {
 		t.Fatal(rules, err)
 	}
-	rules[0].Name = "換人代班"
+	rules[0].Name = "New host"
 	text := Rules(rules, 6, 0)
 	if !strings.Contains(text, rules[0].Name) || !strings.Contains(text, "focus") {
 		t.Fatal(text)
@@ -40,8 +44,17 @@ func TestRuleInstructions(t *testing.T) {
 	if err != nil || original[0].Name == rules[0].Name {
 		t.Fatal("shared mutable default rules")
 	}
-	retry := RetryRules(text, errors.New("行號錯誤"), 2, 5)
-	if !strings.Contains(retry, "第 2 到 5 行") || !strings.Contains(retry, "行號錯誤") {
+	retry := RetryRules(text, errors.New("Invalid line"), 2, 5)
+	if !strings.Contains(retry, expected.RetryRange) || !strings.Contains(retry, "Invalid line") {
 		t.Fatal(retry)
 	}
+}
+
+type expectations struct{ LiveWindow, ArchiveWindow, RetryRange string }
+
+func promptExpectations(t *testing.T) expectations {
+	t.Helper()
+	var expected expectations
+	testutil.LoadJSON(t, "expectations.json", &expected)
+	return expected
 }

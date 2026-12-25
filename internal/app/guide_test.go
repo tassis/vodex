@@ -14,7 +14,7 @@ func TestGuideDownload(t *testing.T) {
 	must(t, e)
 	defer s.db.Close()
 	const bad = `</title></script><script>alert("bad")</script><img src=x>`
-	markers := []domain.Marker{{Type: "chapter", Title: bad, Summary: "繁體字 & 文字", Text: "不相關的開場原句"}, {Type: "highlight", Title: "其他項目"}}
+	markers := []domain.Marker{{Type: "chapter", Title: bad, Summary: "Café & text", Text: "Unrelated opening"}, {Type: "highlight", Title: "Other event"}}
 	_, e = s.db.Exec("INSERT INTO jobs(id,title,vid,mode,state) VALUES(1,?,?,'live','done')", bad, "abcdefghijk")
 	must(t, e)
 	j := job{Service: s, ctx: context.Background(), id: 1, view: domain.Timeline{Markers: markers}}
@@ -26,15 +26,15 @@ func TestGuideDownload(t *testing.T) {
 	}
 	w := request("?section=chapter&download=1")
 	body := w.Body.String()
-	if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Disposition"), "A1-chapter.html") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "sha256-") || !strings.Contains(body, "繁體字 &amp; 文字") || strings.Count(body, "<script>") != 1 {
+	if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Disposition"), "A1-chapter.html") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "sha256-") || !strings.Contains(body, "Café &amp; text") || strings.Count(body, "<script>") != 1 {
 		t.Fatal(w.Code, w.Header())
 	}
-	for _, str := range []string{bad, "<img src=x>", "其他項目", "private transcript", "不相關的開場原句", "https://youtu.be/"} {
+	for _, str := range []string{bad, "<img src=x>", "Other event", "private transcript", "Unrelated opening", "https://youtu.be/"} {
 		if strings.Contains(body, str) {
 			t.Fatal(str)
 		}
 	}
-	if w := request(""); w.Code != 200 || w.Header().Get("Content-Disposition") != "" || !strings.Contains(w.Body.String(), "其他項目") {
+	if w := request(""); w.Code != 200 || w.Header().Get("Content-Disposition") != "" || !strings.Contains(w.Body.String(), "Other event") {
 		t.Fatal(w.Code, w.Header())
 	}
 	if w := request("?section=commands"); w.Code != 404 {

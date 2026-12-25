@@ -8,6 +8,7 @@ import (
 	"errors"
 	"sync"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/service/captions"
 	"yt-marker/internal/store"
@@ -87,7 +88,7 @@ func (s *Catalog) dropTranscript(ctx context.Context, id int64, version bool) (b
 	if version {
 		asset, err := q.UnlinkVersion(ctx, id)
 		if err == sql.ErrNoRows {
-			return false, errors.New("請先移除關聯的分析和轉錄任務")
+			return false, errors.New(locale.Job.RemoveLinkedJobs)
 		}
 		if err != nil {
 			return false, err
@@ -97,7 +98,7 @@ func (s *Catalog) dropTranscript(ctx context.Context, id int64, version bool) (b
 	fingerprint, err := q.DeleteUnusedTranscript(ctx, db.DeleteUnusedTranscriptParams{ID: id, KeepVersions: version})
 	if err == sql.ErrNoRows {
 		if !version {
-			return false, errors.New("請先刪除使用這份逐字稿的任務")
+			return false, errors.New(locale.Job.RemoveDependentJobs)
 		}
 		return true, tx.Commit()
 	}

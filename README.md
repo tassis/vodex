@@ -239,10 +239,14 @@ systemctl --user stop yt-marker-go
 | `internal/service/chat` | 對話修訂、潤飾、文字替換與衍生分析版本 |
 | `internal/service/library` | 影片、逐字稿、片段、事件時間軸與離線指南資料查詢，逐字稿版本刪除 |
 | `internal/domain` | 任務、設定檔、字幕行 `Cue`、詞級時間戳 `Word` 與事件等共用型別及驗證 |
-| `internal/prompt` | 提示詞、共用回覆格式及解析。出廠規則 `defaultRules.json` 與 Svelte 共用 |
+| `internal/prompt` | 依分析版本組合提示詞及解析模型回覆 |
 | `internal/export` | HTML 補檔指南與 VTT 的產生邏輯 |
+| `assets/locale/zh-TW/` | 工作台訊息、進度文字、設定檔選項與比對規則 |
+| `assets/prompts/zh-TW/` | 模型提示詞及與 Svelte 共用的出廠規則 `defaultRules.json` |
 | `assets/guide/` | 下載用的 HTML 模板、CSS 和 JavaScript，由 `assets/embed.go` 內嵌 |
 | `web/` | Svelte 工作台原始碼及其專用靜態資源，由 `web/embed.go` 內嵌建置產物 |
+
+Go 與 SQL 原始碼使用英文。繁中文案與提示詞由 `go:embed` 隨執行檔交付，修改後需重新建置。需要中文的 Go 測試樣本放在各套件的 `testdata/` 下。
 
 `internal/server` 啟動時用設定檔的 endpoint 和 secret 建立 oMLX client，和 YouTube 來源一起注入 `app.Open`，再將 `app.Service` 接到 `api.Service`。HTTP 路由與回應格式由 `internal/api` 維護。各服務不依賴 `app` 或具體供應商，背景工作由 `app` 統一調度。
 

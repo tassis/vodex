@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 )
 
@@ -32,7 +33,7 @@ func (f Files) LiveCues(id int64, count int) ([]domain.Cue, error) {
 			return nil, err
 		}
 		if !ok {
-			return nil, errors.New("缺少已保存的直播片段")
+			return nil, errors.New(locale.Job.MissingLiveChunk)
 		}
 		cues = append(cues, part...)
 	}

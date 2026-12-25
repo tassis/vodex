@@ -20,6 +20,7 @@ import (
 	"yt-marker/internal/provider/omlx"
 	"yt-marker/internal/provider/youtube"
 	"yt-marker/internal/service/chat"
+	"yt-marker/internal/testutil"
 )
 
 func must(t *testing.T, e error) {
@@ -51,13 +52,13 @@ func TestRestart(t *testing.T) {
 				w.WriteHeader(503)
 				return
 			}
-			fmt.Fprint(w, `{"segments":[{"start":5,"end":6,"text":"要剪","words":[{"word":"要","start":5},{"word":"剪","start":5.2}]}]}`)
+			fmt.Fprint(w, `{"segments":[{"start":5,"end":6,"text":"a short","words":[{"word":"a","start":5},{"word":"short","start":5.2}]}]}`)
 		case "/v1/chat/completions":
 			if n := ai.Add(1); n >= 2 && n <= 5 {
 				w.WriteHeader(500)
 				return
 			}
-			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"type\":\"clip\",\"summary\":\"測試說明\",\"from\":1,\"to\":1}"}}]}`)
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"type\":\"clip\",\"summary\":\"Sample description\",\"from\":1,\"to\":1}"}}]}`)
 		default:
 			t.Error(r.URL.Path)
 		}
@@ -108,7 +109,7 @@ func TestRestart(t *testing.T) {
 	for i, want := range []int{200, 400} {
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, httptest.NewRequest("GET", fmt.Sprintf("http://localhost:8787/api/jobs/1/segments/%d", i), nil))
-		if w.Code != want || i == 0 && !strings.Contains(w.Body.String(), "要剪") {
+		if w.Code != want || i == 0 && !strings.Contains(w.Body.String(), "a short") {
 			t.Fatal(w.Code, w.Body.String())
 		}
 	}
@@ -141,7 +142,7 @@ func TestRestart(t *testing.T) {
 		t.Fatal(raw)
 	}
 	for _, m := range rows {
-		if m.Type != "clip" || m.Summary != "測試說明" || m.Excerpt == nil || m.Excerpt.Start >= m.At {
+		if m.Type != "clip" || m.Summary != "Sample description" || m.Excerpt == nil || m.Excerpt.Start >= m.At {
 			t.Fatal("missing persisted context decision", m)
 		}
 	}
@@ -179,7 +180,7 @@ func TestTranscriptLibrary(t *testing.T) {
 	s, e := open(dir)
 	must(t, e)
 	ctx := context.Background()
-	id, e := s.create(ctx, "", "sample", "subs", "1\n00:00:05,000 --> 00:00:06,000\n這段剪成 short", &domain.Selection{Only: true, AI: true, LLM: "ignored"}, 0)
+	id, e := s.create(ctx, "", "sample", "subs", "1\n00:00:05,000 --> 00:00:06,000\nMake this a short", &domain.Selection{Only: true, AI: true, LLM: "ignored"}, 0)
 	must(t, e)
 	j, e := s.take(ctx)
 	must(t, e)
@@ -208,7 +209,7 @@ func TestTranscriptLibrary(t *testing.T) {
 	if w := req("POST", fmt.Sprintf("jobs/%d/delete", id), "{}"); w.Code != 200 {
 		t.Fatal(w.Body.String())
 	}
-	if w := req("GET", "transcripts/1/lines", ""); w.Code != 200 || strings.TrimSpace(w.Body.String()) != `[{"start":5,"text":"這段剪成 short"}]` {
+	if w := req("GET", "transcripts/1/lines", ""); w.Code != 200 || strings.TrimSpace(w.Body.String()) != `[{"start":5,"text":"Make this a short"}]` {
 		t.Fatal(w.Body.String())
 	}
 	if w := req("POST", "transcripts/1/judge", `{"models":{"ai":false}}`); w.Code != 200 {
@@ -264,6 +265,12 @@ func TestTaskModels(t *testing.T) {
 }
 
 func TestAPI(t *testing.T) {
+	var sample struct {
+		Job      json.RawMessage
+		Excluded string
+	}
+	testutil.LoadJSON(t, "requests.json", &sample)
+
 	s, e := open(t.TempDir())
 	must(t, e)
 	defer s.db.Close()
@@ -281,7 +288,7 @@ func TestAPI(t *testing.T) {
 	if w := call("POST", "/api/config", `{"base":"http://localhost:8000","key":"test-secret"}`); w.Code != http.StatusMethodNotAllowed || strings.Contains(w.Body.String(), "test-secret") {
 		t.Fatal(w.Body.String())
 	}
-	raw := `{"url":"https://youtu.be/abcdefghijk?t=23","subtitle":"WEBVTT\n\n00:10.000 --> 00:13.000\n幫我記時間軸\n\n00:16.000 --> 00:17.000\n這段不要剪"}`
+	raw := string(sample.Job)
 	if w := call("POST", "/api/jobs", raw); w.Code != 200 {
 		t.Fatal(w.Body.String())
 	}
@@ -294,7 +301,7 @@ func TestAPI(t *testing.T) {
 	must(t, e)
 	defer s.cancel()
 	must(t, j.process())
-	if w := call("GET", "/api/jobs/1", ""); !strings.Contains(w.Body.String(), `"type":"mark"`) || strings.Contains(w.Body.String(), "不要剪") {
+	if w := call("GET", "/api/jobs/1", ""); !strings.Contains(w.Body.String(), `"type":"mark"`) || strings.Contains(w.Body.String(), sample.Excluded) {
 		t.Fatal(w.Body.String())
 	}
 }

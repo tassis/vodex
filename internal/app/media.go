@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/media"
 	"yt-marker/internal/service/analysis"
@@ -29,7 +30,7 @@ func (j *job) transcript() ([]domain.Cue, string, error) {
 	if ok, err := store.Load(j.files.JobDir(j.id), "input", &input); err != nil {
 		return nil, "", err
 	} else if ok {
-		return captions.Parse(input), "匯入字幕", nil
+		return captions.Parse(input), locale.Job.ImportedCaptions, nil
 	}
 	folder := j.files.JobDir(j.id)
 	if e := os.MkdirAll(folder, 0700); e != nil {
@@ -51,9 +52,9 @@ func (j *job) transcript() ([]domain.Cue, string, error) {
 		}
 	}
 	if j.mode == "retranscribe" {
-		return nil, "", errors.New("找不到重轉所需的音訊")
+		return nil, "", errors.New(locale.Job.MissingAudio)
 	}
-	if e = j.Status("取得影片資訊", 4); e != nil {
+	if e = j.Status(locale.Job.FetchingMetadata, 4); e != nil {
 		return nil, "", e
 	}
 	meta, e := j.videos.Inspect(j.ctx, j.vid)
@@ -61,7 +62,7 @@ func (j *job) transcript() ([]domain.Cue, string, error) {
 		return nil, "", e
 	}
 	if meta.Live {
-		return nil, "", errors.New("直播進行中，請在總覽選「直播追錄」開始記錄")
+		return nil, "", errors.New(locale.Job.StillLive)
 	}
 	if meta.Title != "" {
 		if _, e = j.db.ExecContext(j.ctx, "UPDATE jobs SET title=? WHERE id=?", meta.Title, j.id); e != nil {
@@ -69,7 +70,7 @@ func (j *job) transcript() ([]domain.Cue, string, error) {
 		}
 	}
 	if j.mode != "audio" {
-		if e = j.Status("尋找中文字幕", 10); e != nil {
+		if e = j.Status(locale.Job.FindingCaptions, 10); e != nil {
 			return nil, "", e
 		}
 		cues, label, err := captions.Fetch(j.ctx, j.videos, meta, folder)
@@ -77,11 +78,11 @@ func (j *job) transcript() ([]domain.Cue, string, error) {
 			return cues, label, err
 		}
 		if j.mode == "subs" {
-			return nil, "", errors.New("沒有可用中文字幕，請改用語音轉錄或匯入字幕")
+			return nil, "", errors.New(locale.Job.NoCaptions)
 		}
 	}
 	if j.cfg.Base == "" || j.cfg.ASR == "" {
-		return nil, "", errors.New("目前無法使用語音轉錄，請確認語音模型或匯入字幕")
+		return nil, "", errors.New(locale.Job.SpeechUnavailable)
 	}
 	if j.mode == "auto" {
 		if d, e := j.cachedAudio(audio); e != nil {
@@ -91,12 +92,12 @@ func (j *job) transcript() ([]domain.Cue, string, error) {
 		}
 	}
 	if meta.Duration <= 0 {
-		return nil, "", errors.New("無法確認影片長度")
+		return nil, "", errors.New(locale.Job.UnknownDuration)
 	}
 	if _, e = j.ffmpeg(); e != nil {
 		return nil, "", e
 	}
-	if e = j.Status("下載音訊", 15); e != nil {
+	if e = j.Status(locale.Job.DownloadingAudio, 15); e != nil {
 		return nil, "", e
 	}
 	if e = j.setDuration(meta.Duration); e != nil {
@@ -116,7 +117,7 @@ func (j *job) chunks(audio string, duration float64) ([]domain.Cue, string, erro
 	total := int(math.Ceil(duration / 300))
 	recognizer := j.recognizer()
 	identity := recognizer.CacheKey(j.cfg.Base, duration)
-	j.view = domain.Timeline{Source: j.backend.Name() + " 語音", Duration: duration, Total: total, AI: j.cfg.AI, Markers: []domain.Marker{}}
+	j.view = domain.Timeline{Source: fmt.Sprintf(locale.Job.SpeechSource, j.backend.Name()), Duration: duration, Total: total, AI: j.cfg.AI, Markers: []domain.Marker{}}
 	var partial []analysis.Match
 
 	for i := range total {
@@ -136,7 +137,7 @@ func (j *job) chunks(audio string, duration float64) ([]domain.Cue, string, erro
 					return nil, "", e
 				}
 			}
-			if e = j.Status(fmt.Sprintf("語音轉錄 %d / %d", i+1, total), 20+50*i/total); e != nil {
+			if e = j.Status(fmt.Sprintf(locale.Job.Transcribing, i+1, total), 20+50*i/total); e != nil {
 				return nil, "", e
 			}
 			ff, e := j.ffmpeg()
@@ -167,7 +168,7 @@ func (j *job) chunks(audio string, duration float64) ([]domain.Cue, string, erro
 		}
 	}
 	if len(out) == 0 && !j.cfg.DisableVAD {
-		return nil, "", errors.New("沒有可辨識的發言。若有微弱人聲，可在伺服器設定 disableVAD 後重新轉錄。")
+		return nil, "", errors.New(locale.Job.NoSpeech)
 	}
 	return out, j.cfg.ASR, nil
 }

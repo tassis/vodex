@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
 	"yt-marker/internal/provider"
@@ -83,7 +84,7 @@ func decodeFindings(raw string) (findings, error) {
 	start, end := strings.IndexByte(raw, '{'), strings.LastIndexByte(raw, '}')
 	var f findings
 	if start < 0 || end <= start || json.Unmarshal([]byte(raw[start:end+1]), &f) != nil || f.Highlights == nil || f.Chapters == nil {
-		return findings{}, errors.New("模型未回傳完整的精彩片段與章節清單")
+		return findings{}, errors.New(locale.Analysis.IncompleteDiscovery)
 	}
 	return f, nil
 }
@@ -92,7 +93,7 @@ func (b scanBlock) resolve(c []domain.Cue, f findings) ([]domain.Marker, error) 
 	var result []domain.Marker
 	first, last := b.first-b.lo+1, b.end-b.lo
 	rows := c[b.lo:b.hi]
-	invalid := errors.New("模型的事件缺少摘要或行號超出逐字稿範圍")
+	invalid := errors.New(locale.Analysis.InvalidEvent)
 	add := func(x prompt.Finding, typ string) error {
 		if typ == "chapter" {
 			x.Focus = x.From
@@ -117,7 +118,7 @@ func (b scanBlock) resolve(c []domain.Cue, f findings) ([]domain.Marker, error) 
 		}
 	}
 	if f.Chapters != nil && b.first == 0 && (len(f.Chapters) == 0 || f.Chapters[0].From != first) {
-		return nil, errors.New("缺少首章起點")
+		return nil, errors.New(locale.Analysis.MissingFirstChapter)
 	}
 	for _, x := range f.Chapters {
 		if err := add(x, "chapter"); err != nil {
@@ -139,7 +140,7 @@ func (j *Run) scanPart(ctx context.Context, c []domain.Cue, b scanBlock, previou
 	}
 	instruction := prompt.Scan
 	var problem error
-	return judge(j, fmt.Sprintf("全片第 %d 段", j.View.Scanned+1), func() ([]domain.Marker, error) {
+	return judge(j, fmt.Sprintf(locale.Analysis.Block, j.View.Scanned+1), func() ([]domain.Marker, error) {
 		raw, e := j.Backend.Chat(ctx, j.Selection.LLM, instruction, msg, 1400)
 		if e != nil {
 			return nil, e
@@ -162,12 +163,12 @@ func (j *Run) discoverEvents(ctx context.Context, c []domain.Cue, blocks []scanB
 	var previous string
 	var result []domain.Marker
 	for i, b := range blocks {
-		if err := j.Status(fmt.Sprintf("全片分析 %d / %d", i+1, len(blocks)), 73+26*(i+j.View.Candidates)/(len(blocks)+j.View.Candidates)); err != nil {
+		if err := j.Status(fmt.Sprintf(locale.Analysis.Scanning, i+1, len(blocks)), 73+26*(i+j.View.Candidates)/(len(blocks)+j.View.Candidates)); err != nil {
 			return nil, err
 		}
 		list, err := j.scanPart(ctx, c, b, previous)
 		if err != nil {
-			return nil, fmt.Errorf("全片分析第 %d 段：%w", i+1, err)
+			return nil, fmt.Errorf(locale.Analysis.ScanFailed, i+1, err)
 		}
 		for _, m := range list {
 			if m.Type == "chapter" {

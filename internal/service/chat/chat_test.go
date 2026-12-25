@@ -5,6 +5,7 @@ import (
 
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
+	"yt-marker/internal/testutil"
 )
 
 func must(t *testing.T, e error) {
@@ -15,9 +16,9 @@ func must(t *testing.T, e error) {
 }
 
 func TestChatScope(t *testing.T) {
-	c := []domain.Cue{{Start: 1, End: 3, Text: "交給觀眾"}, {Start: 4, End: 7, Text: "由我代班"}, {Start: 8, End: 10, Text: "主播回來了"}}
+	c := []domain.Cue{{Start: 1, End: 3, Text: "Passing over to the audience"}, {Start: 4, End: 7, Text: "I am the substitute"}, {Start: 8, End: 10, Text: "Host is back"}}
 	lo, hi := 4., 7.
-	q := domain.ChatRequest{Question: "代班", Start: &lo, End: &hi}
+	q := domain.ChatRequest{Question: "Substitute", Start: &lo, End: &hi}
 	allowed, lines, _, e := chatContext(c, nil, q)
 	must(t, e)
 	if len(lines) != 1 || !allowed[2] {
@@ -33,15 +34,21 @@ func TestChatScope(t *testing.T) {
 }
 
 func TestChatRanksOppositeScript(t *testing.T) {
+	var sample struct {
+		Text    string
+		Queries []string
+	}
+	testutil.LoadJSON(t, "ranking.json", &sample)
+
 	c := make([]domain.Cue, 501)
 	for i := range c {
-		c[i] = domain.Cue{Start: float64(i), End: float64(i + 1), Text: "略過"}
+		c[i] = domain.Cue{Start: float64(i), End: float64(i + 1), Text: "Skip"}
 	}
-	c[499].Text = "观众接手"
-	for _, query := range []string{"觀眾", "眾"} {
+	c[499].Text = sample.Text
+	for _, query := range sample.Queries {
 		allowed, _, _, err := chatContext(c, nil, domain.ChatRequest{Question: query})
 		must(t, err)
-		if !allowed[500] || len(allowed) > 360 || c[499].Text != "观众接手" {
+		if !allowed[500] || len(allowed) > 360 || c[499].Text != sample.Text {
 			t.Fatal("missing original citation for", query)
 		}
 	}

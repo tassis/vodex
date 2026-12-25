@@ -4,6 +4,8 @@ package domain
 import (
 	"errors"
 	"strings"
+
+	"yt-marker/assets/locale"
 )
 
 // A task pins model IDs, never the API credential.
@@ -68,25 +70,25 @@ type Profile struct {
 func (p *Profile) Validate() error {
 	p.Name = strings.TrimSpace(p.Name)
 	if p.Name == "" || len(p.Name) > 200 {
-		return errors.New("請填寫簡短的設定檔名稱")
+		return errors.New(locale.Profile.NameRequired)
 	}
 	if err := p.validateRules(); err != nil {
 		return err
 	}
 	if !p.Commands && !p.Highlights && !p.Chapters {
-		return errors.New("請至少選一項分析，或改選只保存逐字稿")
+		return errors.New(locale.Profile.NeedAnalysis)
 	}
 	if p.Before < 1 || p.Before > 5 || p.After < 1 || p.After > 5 {
-		return errors.New("上下文範圍為 1 至 5 分鐘")
+		return errors.New(locale.Profile.InvalidContext)
 	}
-	if p.Detail != "粗略" && p.Detail != "標準" && p.Detail != "詳細" {
-		return errors.New("請選擇章節細緻度")
+	if p.Detail != locale.Profile.Coarse && p.Detail != locale.Profile.Standard && p.Detail != locale.Profile.Detailed {
+		return errors.New(locale.Profile.InvalidDetail)
 	}
-	if p.Threshold != "寬鬆" && p.Threshold != "標準" && p.Threshold != "嚴格" {
-		return errors.New("請選擇精彩時刻收錄門檻")
+	if p.Threshold != locale.Profile.Lenient && p.Threshold != locale.Profile.Standard && p.Threshold != locale.Profile.Strict {
+		return errors.New(locale.Profile.InvalidThreshold)
 	}
 	if len(p.ChapterPrompt) > 4000 || len(p.Prompt) > 12000 || len(p.Preference) > 4000 || len(p.Keywords) > 2000 || len(p.Categories) > 500 {
-		return errors.New("設定檔文字過長，請縮短自訂條件")
+		return errors.New(locale.Profile.TooLong)
 	}
 	return nil
 }
@@ -106,7 +108,7 @@ func (p *Profile) validateRules() error {
 		return nil
 	} // Preserve the original engine for historical snapshots.
 	if len(p.Rules) > 40 {
-		return errors.New("每份設定檔最多 40 條規則")
+		return errors.New(locale.Profile.TooManyRules)
 	}
 	seen := map[string]bool{}
 	p.Commands = false
@@ -117,14 +119,14 @@ func (p *Profile) validateRules() error {
 		r.Prompt = strings.TrimSpace(r.Prompt)
 		r.Keywords = strings.TrimSpace(r.Keywords)
 		if r.Name == "" || len(r.Name) > 240 || len(r.Prompt) > 4500 || len(r.Keywords) > 500 {
-			return errors.New("請填寫想找的情境，並確認規則文字長度")
+			return errors.New(locale.Profile.InvalidRule)
 		}
 		if seen[r.Name] {
-			return errors.New("規則名稱不可重複")
+			return errors.New(locale.Profile.DuplicateRule)
 		}
 		seen[r.Name] = true
 		if r.Before < 1 || r.Before > 5 || r.After < 1 || r.After > 5 {
-			return errors.New("規則前後文須為 1 至 5 分鐘")
+			return errors.New(locale.Profile.InvalidRuleContext)
 		}
 		switch r.Color {
 		case "purple", "blue", "green", "orange", "pink":

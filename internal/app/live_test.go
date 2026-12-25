@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/media"
 	"yt-marker/internal/provider"
@@ -37,7 +38,7 @@ func TestLiveReconnect(t *testing.T) {
 		if string(wav[:4]) != "RIFF" || binary.LittleEndian.Uint32(wav[40:]) != 32000*4 {
 			t.Error("invalid WAV header")
 		}
-		fmt.Fprintf(w, `{"segments":[{"start":0.5,"end":2,"text":"發言%d"}]}`, calls.Add(1))
+		fmt.Fprintf(w, `{"segments":[{"start":0.5,"end":2,"text":"line%d"}]}`, calls.Add(1))
 	}))
 	defer api.Close()
 	s, e := open(t.TempDir())
@@ -111,7 +112,7 @@ func TestLiveReconnect(t *testing.T) {
 	must(t, s.db.QueryRow("select t.vid,j.state,t.fingerprint from jobs j join job_sources jt on jt.job=j.id join transcripts t on t.id=jt.asset").Scan(&vid, &state, &data))
 	c, err := s.files.Read(data)
 	must(t, err)
-	if state != "done" || vid != "" || len(c) != 5 || c[4].Start != 13.5 || c[4].Text != "發言3" || !strings.Contains(c[1].Text, "中斷") {
+	if state != "done" || vid != "" || len(c) != 5 || c[4].Start != 13.5 || c[4].Text != "line3" || c[1].Text != fmt.Sprintf(locale.Live.Gap, 3.0) {
 		t.Fatal(state, vid, c)
 	}
 	if _, e := s.Jobs(context.Background()); e != nil {
@@ -124,11 +125,11 @@ func TestLiveExpiredAfterRestart(t *testing.T) {
 	s, e := open(dir)
 	must(t, e)
 	ctx := context.Background()
-	_, e = s.create(ctx, "abcdefghijk", "原台", "live", "", &domain.Selection{ASR: "test"}, 0)
+	_, e = s.create(ctx, "abcdefghijk", "Original stream", "live", "", &domain.Selection{ASR: "test"}, 0)
 	must(t, e)
 	j, e := s.takeLive(ctx)
 	must(t, e)
-	must(t, j.files.SaveLive(j.id, 0, []domain.Cue{{Start: 1, End: 3, Text: "舊發言"}}))
+	must(t, j.files.SaveLive(j.id, 0, []domain.Cue{{Start: 1, End: 3, Text: "Earlier speech"}}))
 	j.view = domain.Timeline{LiveChunks: 1, LastAudio: time.Now().Add(-11 * time.Minute).UnixMilli(), Duration: 30, Ready: 1, Lines: 1}
 	must(t, j.SaveProgress())
 	must(t, s.db.Close())

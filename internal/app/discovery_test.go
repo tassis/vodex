@@ -9,25 +9,26 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"yt-marker/assets/prompts"
 	"yt-marker/internal/domain"
 )
 
 func TestDiscoveryResumesWithoutKeywords(t *testing.T) {
 	const sample = `1
 00:00:04,000 --> 00:00:06,000
-第一場要開始了
+Round one is starting
 
 2
 00:04:58,000 --> 00:04:59,000
-還剩一秒
+One second left
 
 3
 00:05:01,000 --> 00:05:02,000
-居然逆轉了！
+What a comeback!
 
 4
 00:05:05,000 --> 00:05:08,000
-下一場我們換遊戲吧`
+Let us switch games`
 	var calls atomic.Int32
 	omlx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ Messages []struct{ Content string } }
@@ -50,17 +51,17 @@ func TestDiscoveryResumesWithoutKeywords(t *testing.T) {
 			if msg.Previous != "" || msg.First != 1 || msg.Last != 2 || len(msg.Lines) != 4 {
 				t.Error(msg)
 			}
-			raw = `{"highlights":[{"from":2,"focus":3,"to":3,"title":"逆轉","summary":"最後一秒逆轉"}],"chapters":[{"from":1,"title":"第一場","summary":"開局"}]}`
+			raw = `{"highlights":[{"from":2,"focus":3,"to":3,"title":"Comeback","summary":"Last-second comeback"}],"chapters":[{"from":1,"title":"Round one","summary":"Start"}]}`
 		case 2:
 			w.WriteHeader(400)
 			return
 		case 3:
 			raw = `{"highlights":[{"from":1,"focus":2,"to":999,"title":"x","summary":"y"}],"chapters":[]}`
 		case 4:
-			if !strings.Contains(msg.Previous, "第一場") || msg.First != 2 || msg.Last != 3 || !strings.Contains(req.Messages[0].Content, "上次輸出有誤") {
+			if !strings.Contains(msg.Previous, "Round one") || msg.First != 2 || msg.Last != 3 || !strings.Contains(req.Messages[0].Content, prompts.Fragments.RetryScan) {
 				t.Error(msg)
 			}
-			raw = `{"highlights":[{"from":1,"focus":2,"to":2,"title":"逆轉","summary":"最後一秒逆轉"}],"chapters":[{"from":3,"title":"換遊戲","summary":"第二場"}]}`
+			raw = `{"highlights":[{"from":1,"focus":2,"to":2,"title":"Comeback","summary":"Last-second comeback"}],"chapters":[{"from":3,"title":"New game","summary":"Round two"}]}`
 		default:
 			t.Error("unexpected extra scan")
 		}
@@ -72,7 +73,7 @@ func TestDiscoveryResumesWithoutKeywords(t *testing.T) {
 	defer s.db.Close()
 	s.useModelServer(omlx.URL+"/v1", "")
 	ctx := context.Background()
-	_, e = s.create(ctx, "", "測試", "subs", sample, &domain.Selection{AI: true, LLM: "qwen4", Discover: true}, 0)
+	_, e = s.create(ctx, "", "test", "subs", sample, &domain.Selection{AI: true, LLM: "qwen4", Discover: true}, 0)
 	must(t, e)
 	j, e := s.take(ctx)
 	must(t, e)
@@ -93,12 +94,12 @@ func TestDiscoveryResumesWithoutKeywords(t *testing.T) {
 	if a.Type != "chapter" || b.Type != "chapter" || *a.Excerpt != (domain.Excerpt{Start: 0, End: 305}) || *b.Excerpt != (domain.Excerpt{Start: 305, End: 308}) {
 		t.Fatal(a, b)
 	}
-	if h.Type != "highlight" || h.Text != "居然逆轉了！" || h.At != 301 || *h.Excerpt != (domain.Excerpt{Start: 298, End: 302}) {
+	if h.Type != "highlight" || h.Text != "What a comeback!" || h.At != 301 || *h.Excerpt != (domain.Excerpt{Start: 298, End: 302}) {
 		t.Fatal(h)
 	}
 	var saved string
 	must(t, s.db.QueryRow("SELECT json_group_array(json(data)) FROM (SELECT data FROM events JOIN jobs ON job=id WHERE state='done' ORDER BY ordinal)").Scan(&saved))
-	if !strings.Contains(saved, "逆轉") || !strings.Contains(saved, "換遊戲") {
+	if !strings.Contains(saved, "Comeback") || !strings.Contains(saved, "New game") {
 		t.Fatal(saved)
 	}
 }

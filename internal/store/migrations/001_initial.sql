@@ -5,7 +5,7 @@ CREATE TABLE jobs (
     title TEXT NOT NULL DEFAULT '',
     mode TEXT NOT NULL,
     state TEXT NOT NULL DEFAULT 'queued',
-    stage TEXT NOT NULL DEFAULT '等待中',
+    stage TEXT NOT NULL DEFAULT '',
     progress INTEGER NOT NULL DEFAULT 0,
     request_token TEXT UNIQUE,
     models TEXT NOT NULL DEFAULT 'null' CHECK (json_valid(models)),

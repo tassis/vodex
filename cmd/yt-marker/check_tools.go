@@ -11,11 +11,11 @@ import (
 func checkCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "check-tools",
-		Short: "檢查 FFmpeg、Node.js 和 yt-dlp 的路徑與版本",
+		Short: "Check paths and versions for FFmpeg, Node.js and yt-dlp",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !media.Print(cmd.OutOrStdout(), media.Inspect(cmd.Context())) {
-				return errors.New("部分媒體工具無法使用")
+				return errors.New("one or more media tools are unavailable")
 			}
 			return nil
 		},

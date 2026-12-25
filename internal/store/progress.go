@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/store/db"
 )
@@ -91,7 +92,7 @@ func WriteView(ctx context.Context, tx *sql.Tx, id int64, v domain.Timeline) err
 func AttachAnalysis(ctx context.Context, q *db.Queries, job, version int64) error {
 	asset, err := q.VersionAsset(ctx, version)
 	if err == sql.ErrNoRows {
-		return errors.New("來源逐字稿已移除")
+		return errors.New(locale.Job.SourceRemoved)
 	}
 	if err != nil {
 		return err
@@ -102,5 +103,5 @@ func AttachAnalysis(ctx context.Context, q *db.Queries, job, version int64) erro
 	if asset > 0 {
 		return nil
 	}
-	return q.WaitForVersion(ctx, db.WaitForVersionParams{Stage: "等待逐字稿", ID: job})
+	return q.WaitForVersion(ctx, db.WaitForVersionParams{Stage: locale.Job.WaitingForTranscript, ID: job})
 }

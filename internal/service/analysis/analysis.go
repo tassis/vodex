@@ -8,13 +8,14 @@ import (
 	"sort"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
 	"yt-marker/internal/provider"
 	"yt-marker/internal/service/captions"
 )
 
-var sectionNames = map[string]string{"chapter": "章節時間軸", "commands": "規則擷取", "highlight": "精彩時刻"}
+var sectionNames = map[string]string{"chapter": locale.Analysis.Chapters, "commands": locale.Guide.Rules, "highlight": locale.Guide.Highlights}
 
 // A nonzero through is an open live stream with a released prefix. A
 // published stream uses the very same block plan, now including the tail.
@@ -65,7 +66,7 @@ func (j *Run) Profile(ctx context.Context, c []domain.Cue, through float64, old 
 		sec := &domain.SectionState{State: "queued", Total: size}
 		if prior := old.Sections[key]; prior != nil {
 			if prior.Ready > size {
-				return errors.New("直播逐字稿短於已保存的判讀進度")
+				return errors.New(locale.Analysis.LiveProgressMismatch)
 			}
 			sec.Ready = prior.Ready
 			if prior.State == "done" && prior.Total == size {
@@ -245,7 +246,7 @@ func (j *Run) analyzeUnit(ctx context.Context, c []domain.Cue, blocks []scanBloc
 		decode = func(raw string) ([]domain.Marker, error) {
 			d, ok := decodeDecision(raw)
 			if !ok {
-				return nil, errors.New("指令判讀格式錯誤")
+				return nil, errors.New(locale.Analysis.InvalidCommand)
 			}
 			if d.Type == "skip" {
 				return nil, nil
@@ -295,7 +296,7 @@ func modelList[T any](raw, field string) ([]T, error) {
 	if body, fenced := strings.CutPrefix(raw, "```"); fenced {
 		body, closed := strings.CutSuffix(body, "```")
 		if !closed {
-			return nil, errors.New("模型回覆的程式碼區塊不完整")
+			return nil, errors.New(locale.Analysis.IncompleteFence)
 		}
 		body = strings.TrimSpace(body)
 		if len(body) >= 4 && strings.EqualFold(body[:4], "json") {
@@ -307,7 +308,7 @@ func modelList[T any](raw, field string) ([]T, error) {
 	if !strings.HasPrefix(raw, "[") {
 		var obj map[string]json.RawMessage
 		if err := prompt.DecodeObject(raw, &obj); err != nil {
-			return nil, fmt.Errorf("請回傳含 %s 陣列的完整 JSON 物件", field)
+			return nil, fmt.Errorf(locale.Analysis.ExpectedObject, field)
 		}
 		data = obj[field]
 		if data == nil {
@@ -321,10 +322,10 @@ func modelList[T any](raw, field string) ([]T, error) {
 	}
 	var items []T
 	if len(data) == 0 || string(data) == "null" {
-		return nil, fmt.Errorf("缺少 %s 陣列，沒有符合項目時請回傳 {\"%s\":[]}", field, field)
+		return nil, fmt.Errorf(locale.Analysis.MissingArray, field, field)
 	}
 	if err := json.Unmarshal(data, &items); err != nil {
-		return nil, fmt.Errorf("%s 必須是完整的 JSON 陣列，行號請用整數", field)
+		return nil, fmt.Errorf(locale.Analysis.InvalidArray, field)
 	}
 	return items, nil
 }
@@ -345,7 +346,7 @@ func (b scanBlock) decodeUnit(c []domain.Cue, key, raw string) ([]domain.Marker,
 		return b.resolve(c, findings{Highlights: items})
 	case "commands":
 	default:
-		return nil, errors.New("未知的分析類型")
+		return nil, errors.New(locale.Analysis.UnknownType)
 	}
 	type command struct {
 		decision
@@ -359,12 +360,12 @@ func (b scanBlock) decodeUnit(c []domain.Cue, key, raw string) ([]domain.Marker,
 	var list []domain.Marker
 	for i, d := range commands {
 		if d.Focus < b.first-b.lo+1 || d.Focus > b.end-b.lo || d.From < 1 || d.From > d.Focus || d.To < d.From || d.To > len(rows) {
-			return nil, fmt.Errorf("第 %d 筆指令的行號無效（from=%d、focus=%d、to=%d，共 %d 行）", i+1, d.From, d.Focus, d.To, len(rows))
+			return nil, fmt.Errorf(locale.Analysis.InvalidCommandRange, i+1, d.From, d.Focus, d.To, len(rows))
 		}
 		switch d.Type {
 		case "clip", "mark", "review", "both":
 		default:
-			return nil, fmt.Errorf("第 %d 筆指令的 type 必須是 clip、mark、review 或 both", i+1)
+			return nil, fmt.Errorf(locale.Analysis.InvalidCommandType, i+1)
 		}
 		target := rows[d.Focus-1]
 		m := domain.Marker{At: target.Start, Text: target.Text}

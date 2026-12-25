@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
 	"yt-marker/internal/store/db"
@@ -49,7 +50,7 @@ func (s *Manager) Seed() error {
 }
 
 func Standard() domain.Profile {
-	return domain.Profile{Name: "標準分析", Default: true, Commands: true, Highlights: true, Chapters: true, Before: 3, After: 2, Detail: "標準", Threshold: "標準"}
+	return domain.Profile{Name: locale.Profile.DefaultName, Default: true, Commands: true, Highlights: true, Chapters: true, Before: 3, After: 2, Detail: locale.Profile.Standard, Threshold: locale.Profile.Standard}
 }
 
 func saveProfile(tx *sql.Tx, p domain.Profile) (int64, error) {
@@ -75,7 +76,7 @@ func saveProfile(tx *sql.Tx, p domain.Profile) (int64, error) {
 		return 0, e
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
-		return 0, errors.New("內建設定檔無法修改，或設定檔已更新，請重新載入")
+		return 0, errors.New(locale.Profile.ReadOnly)
 	}
 	return p.ID, nil
 }
@@ -112,7 +113,7 @@ func (s *Manager) DeleteProfile(ctx context.Context, id int64) (bool, error) {
 		return false, e
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return false, errors.New("無法刪除內建或目前預設的分析設定檔")
+		return false, errors.New(locale.Profile.CannotDelete)
 	}
 	return true, nil
 }
@@ -145,7 +146,7 @@ func (s *Manager) ChooseProfile(ctx context.Context, id int64) (int64, error) {
 		return 0, err
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
-		return 0, errors.New("找不到設定檔")
+		return 0, errors.New(locale.Profile.Missing)
 	}
 	return id, tx.Commit()
 }

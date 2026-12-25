@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/media"
 	"yt-marker/internal/service/captions"
@@ -14,22 +15,22 @@ import (
 func (s *Service) Enqueue(ctx context.Context, b domain.JobRequest) (int64, error) {
 	vid := media.VideoID(b.URL)
 	if vid == "" && (b.URL != "" || b.Subtitle == "") {
-		return 0, errors.New("請貼上單部 YouTube 影片完整連結")
+		return 0, errors.New(locale.Job.InvalidVideoURL)
 	}
 	switch b.Mode {
 	case "":
 		b.Mode = "auto"
 	case "auto", "subs", "audio", "live":
 	default:
-		return 0, errors.New("分析模式錯誤")
+		return 0, errors.New(locale.Job.InvalidMode)
 	}
 	if b.Subtitle != "" && len(captions.Parse(b.Subtitle)) == 0 {
-		return 0, errors.New("找不到時間軸，請匯入 UTF-8 SRT 或 VTT")
+		return 0, errors.New(locale.Job.MissingTimestamps)
 	}
 	if b.Name == "" {
 		b.Name = vid
 		if vid == "" {
-			b.Name = "本機字幕"
+			b.Name = locale.Job.LocalCaptions
 		}
 	}
 	return s.create(ctx, vid, b.Name, b.Mode, b.Subtitle, b.Models, 0)
@@ -87,21 +88,24 @@ func (s *Service) ChangeJob(ctx context.Context, id int64, action, url string) (
 		case "resume-live":
 			vid := media.VideoID(url)
 			if vid == "" {
-				return false, errors.New("請提供復播的 YouTube 網址")
+				return false, errors.New(locale.Job.ResumeURLRequired)
 			}
 			return s.controlLive(n, vid)
 		case "cancel":
-			return false, errors.New("請使用結束追錄並保存")
+			return false, errors.New(locale.Job.FinishLiveFirst)
 		case "retry":
 			return s.retryLive(n)
 		}
 	}
 	var q string
+	args := []any{n}
 	switch action {
 	case "cancel":
-		q = "UPDATE jobs SET state='cancelled',stage='已暫停' WHERE id=? AND state IN ('running','queued')"
+		q = "UPDATE jobs SET state='cancelled',stage=? WHERE id=? AND state IN ('running','queued')"
+		args = []any{locale.Job.Paused, n}
 	case "retry":
-		q = "UPDATE jobs SET state='queued',stage='等待續跑' WHERE id=? AND state IN ('cancelled','failed')"
+		q = "UPDATE jobs SET state='queued',stage=? WHERE id=? AND state IN ('cancelled','failed')"
+		args = []any{locale.Job.ResumePending, n}
 	case "final":
 		q = `INSERT INTO final_analyses(version,job)
   SELECT a.version,a.job FROM analyses a JOIN jobs j ON j.id=a.job WHERE a.job=? AND j.state='done'
@@ -116,18 +120,18 @@ func (s *Service) ChangeJob(ctx context.Context, id int64, action, url string) (
 			return false, e
 		}
 		if blocked {
-			return false, errors.New("請先移除等待這份逐字稿的分析")
+			return false, errors.New(locale.Job.RemoveWaitingAnalyses)
 		}
 		q = "DELETE FROM jobs WHERE id=? AND state NOT IN ('running','queued')"
 	default:
-		return false, errors.New("不支援的操作")
+		return false, errors.New(locale.Job.UnsupportedAction)
 	}
-	res, e := s.db.ExecContext(ctx, q, n)
+	res, e := s.db.ExecContext(ctx, q, args...)
 	if e != nil {
 		return false, e
 	}
 	if count, _ := res.RowsAffected(); count == 0 {
-		return false, errors.New("任務狀態已變更，請重新整理")
+		return false, errors.New(locale.Job.StateChanged)
 	}
 	for i := range s.lanes {
 		if l := &s.lanes[i]; l.active == n && l.cancel != nil {

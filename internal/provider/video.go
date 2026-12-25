@@ -3,6 +3,8 @@ package provider
 import (
 	"context"
 	"errors"
+
+	"yt-marker/assets/locale"
 )
 
 type SubtitleTrack struct {
@@ -22,9 +24,9 @@ type Stream struct {
 	Title, URL string
 }
 
-var ErrArchive = errors.New("這個網址不是進行中的直播，存檔請用自動模式")
+var ErrArchive = errors.New(locale.Media.NotLive)
 
-var ErrDisconnected = errors.New("直播串流中斷")
+var ErrDisconnected = errors.New(locale.Media.Disconnected)
 
 // SubtitleSource returns the available text files for one caption track,
 // in the order the parser should try them.

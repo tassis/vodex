@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/store"
 )
@@ -16,7 +17,7 @@ import (
 func correctionDraft(events []domain.Marker, pairs []domain.Replacement) (chatTurn, error) {
 	var turn chatTurn
 	if len(pairs) < 1 || len(pairs) > 100 {
-		return turn, errors.New("請提供 1 至 100 組修正")
+		return turn, errors.New(locale.Chat.ReplacementCount)
 	}
 	names := map[string]bool{}
 	var descriptions []string
@@ -24,7 +25,7 @@ func correctionDraft(events []domain.Marker, pairs []domain.Replacement) (chatTu
 		p := &pairs[i]
 		p.From, p.To = strings.TrimSpace(p.From), strings.TrimSpace(p.To)
 		if p.From == "" || p.To == "" || p.From == p.To || len(p.From) > 240 || len(p.To) > 240 || names[p.From] || strings.ContainsAny(p.From+p.To, "\r\n") {
-			return turn, fmt.Errorf("第 %d 組修正內容無效，請確認原文、替換文字與重複項目", i+1)
+			return turn, fmt.Errorf(locale.Chat.InvalidReplacement, i+1)
 		}
 		names[p.From] = true
 		descriptions = append(descriptions, p.From+" → "+p.To)
@@ -35,8 +36,8 @@ func correctionDraft(events []domain.Marker, pairs []domain.Replacement) (chatTu
 		args = append(args, p.From, p.To)
 	}
 	replace := strings.NewReplacer(args...)
-	turn.Question = "批次修正\n" + strings.Join(descriptions, "\n")
-	turn.Model = "批次修正"
+	turn.Question = locale.Chat.Corrections + "\n" + strings.Join(descriptions, "\n")
+	turn.Model = locale.Chat.Corrections
 	turn.Batch = true
 	total := 0
 	for i, before := range events {
@@ -49,21 +50,21 @@ func correctionDraft(events []domain.Marker, pairs []domain.Replacement) (chatTu
 		}
 		total += len(after.Title) + len(after.Summary) + len(after.Reason)
 		if total > 4<<20 {
-			return chatTurn{}, errors.New("替換結果過長，請縮短替換文字")
+			return chatTurn{}, errors.New(locale.Chat.ReplacementTooLong)
 		}
 		turn.Changes = append(turn.Changes, chatChange{Index: i + 1, Before: &events[i], After: &after})
 	}
 	if len(turn.Changes) == 0 {
-		return turn, errors.New("此版本的標題、摘要及收錄原因沒有符合的文字")
+		return turn, errors.New(locale.Chat.NoMatches)
 	}
-	turn.Answer = fmt.Sprintf("共 %d 筆事件有變更。時間點、標籤、引用原句與逐字稿都會保留。", len(turn.Changes))
+	turn.Answer = fmt.Sprintf(locale.Chat.Changes, len(turn.Changes))
 	return turn, nil
 }
 
 func (s *Editor) CorrectText(ctx context.Context, jobID int64, pairs []domain.Replacement) (int64, error) {
 	var id int64
 	if err := s.db.QueryRowContext(ctx, `SELECT j.id FROM jobs j JOIN analyses a ON a.job=j.id WHERE j.id=? AND j.state='done'`, jobID).Scan(&id); err != nil {
-		return 0, errors.New("找不到已完成的分析")
+		return 0, errors.New(locale.Chat.AnalysisNotFound)
 	}
 	events, err := store.ReadEvents(ctx, s.queries, id)
 	if err != nil {

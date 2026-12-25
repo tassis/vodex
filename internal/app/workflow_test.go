@@ -17,7 +17,7 @@ import (
 	"yt-marker/internal/service/profile"
 )
 
-const sampleWorkflowSRT = "1\n00:00:01,000 --> 00:00:02,000\n這段幫我留著"
+const sampleWorkflowSRT = "1\n00:00:01,000 --> 00:00:02,000\nSave this bit"
 
 func TestVersionDependencies(t *testing.T) {
 	dir := t.TempDir()
@@ -25,7 +25,7 @@ func TestVersionDependencies(t *testing.T) {
 	s, e := open(dir)
 	must(t, e)
 	create := func(token string) int64 {
-		id, e := s.create(ctx, "abcdefghijk", "測試", "subs", sampleWorkflowSRT, &domain.Selection{Request: token, Workflow: true}, 0)
+		id, e := s.create(ctx, "abcdefghijk", "test", "subs", sampleWorkflowSRT, &domain.Selection{Request: token, Workflow: true}, 0)
 		must(t, e)
 		return id
 	}
@@ -98,7 +98,7 @@ func TestVersionDependencies(t *testing.T) {
 	must(t, e)
 	cues, e := s.Page(ctx, 5, 0)
 	must(t, e)
-	if len(cues) != 1 || cues[0].Text != "這段幫我留著" {
+	if len(cues) != 1 || cues[0].Text != "Save this bit" {
 		t.Fatal(cues)
 	}
 	if _, err := s.DeleteVersion(ctx, 1); err == nil {
@@ -141,9 +141,9 @@ func TestProfilePartialResume(t *testing.T) {
 				w.WriteHeader(400)
 				return
 			}
-			raw = `{"chapters":[{"title":"開頭","summary":"訪談","from":1}]}`
+			raw = `{"chapters":[{"title":"Opening","summary":"Interview","from":1}]}`
 		case strings.Contains(prompt, `"commands"`):
-			if !strings.Contains(prompt, "指定規則") || !strings.Contains(req.Messages[1].Content, "這段幫我留著") {
+			if !strings.Contains(prompt, "Custom rule") || !strings.Contains(req.Messages[1].Content, "Save this bit") {
 				t.Error("wrong snapshot or coverage")
 			}
 			if command.Add(1) == 1 {
@@ -151,10 +151,10 @@ func TestProfilePartialResume(t *testing.T) {
 				fmt.Fprint(w, `{"error":{"message":"Model is busy; cannot reload runtime settings variant"}}`)
 				return
 			}
-			raw = `{"commands":[{"type":"mark","category":"小編","summary":"測試","from":1,"focus":1,"to":1}]}`
+			raw = `{"commands":[{"type":"mark","category":"Editor","summary":"test","from":1,"focus":1,"to":1}]}`
 		case strings.Contains(prompt, `"highlights"`):
 			highlight.Add(1)
-			raw = `{"highlights":[{"title":"故事","summary":"測試","reason":"有趣","from":1,"focus":1,"to":1}]}`
+			raw = `{"highlights":[{"title":"Story","summary":"test","reason":"Funny","from":1,"focus":1,"to":1}]}`
 		default:
 			t.Error(prompt)
 		}
@@ -166,7 +166,7 @@ func TestProfilePartialResume(t *testing.T) {
 	must(t, e)
 	p := profile.Standard()
 	p.Full = true
-	p.Prompt = "指定規則"
+	p.Prompt = "Custom rule"
 	p.Default = false
 	p.ID, e = s.SaveProfile(context.Background(), p)
 	must(t, e)
@@ -204,7 +204,7 @@ func TestProfilePartialResume(t *testing.T) {
 	}
 	var result string
 	must(t, s.db.QueryRow("SELECT json_group_array(json(data)) FROM (SELECT data FROM events WHERE job=2 ORDER BY ordinal)").Scan(&result))
-	if !strings.Contains(result, "小編") || !strings.Contains(result, "有趣") {
+	if !strings.Contains(result, "Editor") || !strings.Contains(result, "Funny") {
 		t.Fatal(result)
 	}
 	p.Commands, p.Highlights = false, false

@@ -10,7 +10,7 @@ import (
 func TestDiscoveryCoverage(t *testing.T) {
 	var cues []domain.Cue
 	for i := 0; i < 850; i++ {
-		cues = append(cues, domain.Cue{Start: float64(i) / 2, End: float64(i)/2 + 0.5, Text: strings.Repeat("話", 30)})
+		cues = append(cues, domain.Cue{Start: float64(i) / 2, End: float64(i)/2 + 0.5, Text: strings.Repeat("€", 30)})
 	}
 	next := 0
 	for _, b := range scanBlocks(cues) {

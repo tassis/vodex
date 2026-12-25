@@ -1,0 +1,16 @@
+{
+  "InvalidPassword": "密碼不可空白、包含換行或超過 72 個位元組",
+  "InvalidEndpoint": "設定檔的 endpoint 必須是 HTTP(S) API 位址，不可包含帳密、查詢參數或片段",
+  "InvalidSecret": "設定檔的 secret 不可包含換行",
+  "AlreadyConfigured": "模型服務已設定",
+  "ProviderRequired": "請填寫 oMLX API 位址和 Secret",
+  "InvalidConfig": "設定檔格式錯誤",
+  "ConfigChanged": "模型設定已變更，請重新啟動服務",
+  "Closed": "首次設定已關閉",
+  "StartFailed": "設定已保存，工作台啟動失敗，請檢查服務日誌",
+  "InvalidToken": "設定碼不正確，請使用本次啟動的設定連結或 setup.token",
+  "PasswordMismatch": "兩次輸入的管理員密碼不一致",
+  "SaveConfig": "無法儲存模型設定，請檢查設定檔與目錄權限",
+  "SavePassword": "無法建立管理員密碼，請檢查資料目錄權限或重啟以載入現有密碼",
+  "LoadPassword": "無法載入密碼，請檢查資料目錄"
+}

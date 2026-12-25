@@ -77,7 +77,7 @@ func testVADJob(t *testing.T, pcm []byte, spans []transcription.Span) {
 		if err != nil || i >= len(spans) || len(data) != 44+spans[i].End-spans[i].Start {
 			t.Error("unexpected audio length", len(data))
 		}
-		io.WriteString(w, `{"segments":[{"start":0.1,"end":0.5,"text":"測試","words":[{"word":"測試","start":0.2}]}]}`)
+		io.WriteString(w, `{"segments":[{"start":0.1,"end":0.5,"text":"test","words":[{"word":"test","start":0.2}]}]}`)
 	}))
 	defer api.Close()
 	s, err := open(t.TempDir())

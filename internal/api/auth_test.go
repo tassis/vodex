@@ -71,7 +71,7 @@ func TestBasicAuthProtectsWorkbench(t *testing.T) {
 
 func TestBrowserLogin(t *testing.T) {
 	dir := t.TempDir()
-	if err := auth.SavePassword(dir, []byte("登入測試")); err != nil {
+	if err := auth.SavePassword(dir, []byte("tést-login")); err != nil {
 		t.Fatal(err)
 	}
 	creds, err := auth.Load(dir)
@@ -108,7 +108,7 @@ func TestBrowserLogin(t *testing.T) {
 		}
 	}
 	call("/login", "", nil, false, 200)
-	const valid = `{"password":"登入測試"}`
+	const valid = `{"password":"tést-login"}`
 	call("/api/login", valid, nil, false, 401)
 	if len(call("/api/login", `{"password":"invalid"}`, nil, true, 401).Result().Cookies()) != 0 {
 		t.Fatal("wrong password created session")

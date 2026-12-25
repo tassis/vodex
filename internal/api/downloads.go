@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/export"
 )
@@ -12,7 +13,7 @@ import (
 func (s *handler) guide(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
-		http.Error(w, "找不到分析版本", 404)
+		http.Error(w, locale.API.AnalysisNotFound, 404)
 		return
 	}
 	record, err := s.Guide(r.Context(), id)
@@ -21,7 +22,7 @@ func (s *handler) guide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Error(w, "無法讀取分析內容", 500)
+		http.Error(w, locale.API.ReadAnalysis, 500)
 		return
 	}
 	q := r.URL.Query()
@@ -31,7 +32,7 @@ func (s *handler) guide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Error(w, "無法建立 HTML", 500)
+		http.Error(w, locale.API.BuildHTML, 500)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -45,12 +46,12 @@ func (s *handler) guide(w http.ResponseWriter, r *http.Request) {
 func (s *handler) captions(w http.ResponseWriter, r *http.Request) {
 	a, err := pathID(r, "id")
 	if err != nil {
-		http.Error(w, "找不到逐字稿", 404)
+		http.Error(w, locale.API.TranscriptNotFound, 404)
 		return
 	}
 	cues, err := s.Transcript(r.Context(), a)
 	if err != nil {
-		http.Error(w, "找不到逐字稿", 404)
+		http.Error(w, locale.API.TranscriptNotFound, 404)
 		return
 	}
 	w.Header().Set("Content-Type", "text/vtt; charset=utf-8")

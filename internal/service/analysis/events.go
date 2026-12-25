@@ -7,6 +7,7 @@ import (
 	"math"
 	"strings"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
 	"yt-marker/internal/provider"
@@ -104,7 +105,7 @@ func classify(ctx context.Context, c provider.Chat, model string, lines []contex
 	}
 	d, ok := decodeDecision(raw)
 	if !ok {
-		return decision{}, provider.Retryable(errors.New("判讀結果格式錯誤"))
+		return decision{}, provider.Retryable(errors.New(locale.Analysis.InvalidDecision))
 	}
 	return d, nil
 }

@@ -3,6 +3,7 @@ package app
 import (
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/service/captions"
 	"yt-marker/internal/store/db"
@@ -35,7 +36,7 @@ func (j *job) analyzeLive(models domain.Selection) error {
 	if len(c) == 0 {
 		return j.waitForLive()
 	}
-	if err = j.subtitlesView(c, "直播追錄 · 時間由追錄開始起算"); err != nil {
+	if err = j.subtitlesView(c, locale.Live.TimeOrigin); err != nil {
 		return err
 	}
 	return j.runProfile(captions.AnalysisCues(c), models, through)
@@ -44,7 +45,7 @@ func (j *job) analyzeLive(models domain.Selection) error {
 // Publication can race the last inference. Whichever transaction finishes
 // second must leave a published analysis runnable, never stranded in waiting.
 func (j *job) waitForLive() error {
-	return j.queries.WaitForLive(j.ctx, db.WaitForLiveParams{Stage: "等待下一段直播逐字稿", ID: j.id})
+	return j.queries.WaitForLive(j.ctx, db.WaitForLiveParams{Stage: locale.Live.WaitingForTranscript, ID: j.id})
 }
 
 func (j *job) waitForASR() error {

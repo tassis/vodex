@@ -2,6 +2,8 @@ package domain
 
 import (
 	"strings"
+
+	"yt-marker/assets/locale"
 )
 
 // Timeline is a durable view of partial work. Detailed text is paged separately
@@ -85,5 +87,5 @@ func (m *Marker) AddTag(name string) {
 		}
 	}
 	m.Tags = append(m.Tags, name)
-	m.Category = strings.Join(m.Tags, "、")
+	m.Category = strings.Join(m.Tags, locale.Patterns.TagSeparator)
 }

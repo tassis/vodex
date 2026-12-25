@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 
 	"golang.org/x/crypto/bcrypt"
+
+	"yt-marker/assets/locale"
 )
 
 const passwordFile = "web-password.bcrypt"
@@ -20,7 +22,7 @@ const MaxPasswordBytes = 72
 
 func ValidatePassword(password []byte) error {
 	if len(bytes.TrimSpace(password)) == 0 || len(password) > MaxPasswordBytes || bytes.ContainsAny(password, "\r\n\x00") {
-		return errors.New("密碼不可空白、包含換行或超過 72 個位元組")
+		return errors.New(locale.Setup.InvalidPassword)
 	}
 	return nil
 }
@@ -78,7 +80,7 @@ func Load(dir string) (*Authenticator, error) {
 		return nil, err
 	}
 	if _, err = bcrypt.Cost(hash); err != nil {
-		return nil, errors.New("工作台密碼檔損壞，請執行 yt-marker set-password 重新設定")
+		return nil, errors.New("invalid password file, run yt-marker set-password to reset it")
 	}
 	return &Authenticator{hash: hash}, nil
 }

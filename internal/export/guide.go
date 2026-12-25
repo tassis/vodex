@@ -12,6 +12,7 @@ import (
 	"sort"
 
 	"yt-marker/assets"
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/media"
 )
@@ -67,7 +68,7 @@ func guideItem(m domain.Marker, vid string) guideEntry {
 		item.Quote = m.Text
 	}
 	if item.Category == "" {
-		item.Category = map[string]string{"clip": "Shorts", "both": "Shorts ＋ 時間軸", "mark": "時間軸", "review": "待確認"}[m.Type]
+		item.Category = map[string]string{"clip": "Shorts", "both": locale.Guide.ClipAndMark, "mark": locale.Guide.Mark, "review": locale.Guide.Review}[m.Type]
 	}
 	if m.Type != "chapter" {
 		item.Focus = guideClock(max(0, int(m.At)))
@@ -77,7 +78,7 @@ func guideItem(m domain.Marker, vid string) guideEntry {
 }
 
 func guideSections(view domain.Timeline, vid string, done bool, section, tag, filter string) []guideSection {
-	groups := []guideSection{{Key: "chapter", Name: "章節"}, {Key: "highlight", Name: "精彩時刻"}, {Key: "commands", Name: "規則擷取"}}
+	groups := []guideSection{{Key: "chapter", Name: locale.Guide.Chapters}, {Key: "highlight", Name: locale.Guide.Highlights}, {Key: "commands", Name: locale.Guide.Rules}}
 	var out []guideSection
 	for _, g := range groups {
 		if section != "" && section != g.Key {
@@ -108,7 +109,7 @@ func guideSections(view domain.Timeline, vid string, done bool, section, tag, fi
 	return out
 }
 
-var ErrEmptyGuide = errors.New("這個範圍尚無可匯出的已完成事件")
+var ErrEmptyGuide = errors.New(locale.Guide.NoEvents)
 
 type Document struct {
 	Filename, Policy string

@@ -2,6 +2,8 @@ package domain
 
 import (
 	"errors"
+
+	"yt-marker/assets/locale"
 )
 
 type JobRequest struct {
@@ -16,7 +18,7 @@ type Guide struct {
 	View           Timeline
 }
 
-var ErrGuideNotFound = errors.New("找不到分析版本")
+var ErrGuideNotFound = errors.New(locale.API.AnalysisNotFound)
 
 type Task struct {
 	TaskID     int64  `json:"taskId"`
@@ -28,8 +30,8 @@ type Task struct {
 	EventCount int64  `json:"eventCount"`
 }
 
-var ErrTaskNotFound = errors.New("找不到任務")
-var ErrTaskInput = errors.New("無效的任務設定")
+var ErrTaskNotFound = errors.New(locale.API.TaskNotFound)
+var ErrTaskInput = errors.New(locale.API.InvalidTask)
 
 type ChatRequest struct {
 	Polish   bool     `json:"polish,omitempty"`

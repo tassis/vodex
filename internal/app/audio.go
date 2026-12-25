@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"syscall"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/store/db"
 )
@@ -78,7 +79,7 @@ func (s *Service) DeleteAudio(ctx context.Context, id int64) (bool, error) {
 		return false, err
 	}
 	if !found {
-		return false, errors.New("找不到已保存的音訊")
+		return false, errors.New(locale.Job.RecordingNotFound)
 	}
 	return true, s.deleteAudio(id)
 }
@@ -91,7 +92,7 @@ func (s *Service) PinAudio(ctx context.Context, id int64, pinned bool) (bool, er
 		return false, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return false, errors.New("找不到已保存的音訊")
+		return false, errors.New(locale.Job.RecordingNotFound)
 	}
 	return true, s.pruneAudio()
 }
@@ -101,7 +102,7 @@ func (s *Service) TranscribeAudio(ctx context.Context, id int64, asr, request st
 	defer s.mu.Unlock()
 	var vid, title string
 	if err := s.db.QueryRowContext(ctx, "SELECT vid,title FROM recordings WHERE id=?", id).Scan(&vid, &title); err != nil {
-		return 0, errors.New("找不到已保存的音訊")
+		return 0, errors.New(locale.Job.RecordingNotFound)
 	}
 	return s.create(ctx, vid, title, "retranscribe", "", &domain.Selection{ASR: asr, Request: request, Only: true, Recording: id}, 0)
 }
@@ -238,8 +239,8 @@ func (j *job) releaseAudio() {
 		e = os.RemoveAll(j.files.JobDir(j.id))
 	}
 	if e != nil {
-		log.Printf("任務 %d 音訊快取：%v", j.id, e)
-		_, _ = j.db.Exec("UPDATE jobs SET cleanup=1,cache_warning=? WHERE id=?", "音訊快取處理未完成，工作檔已保留。請檢查可用空間及權限。", j.id)
+		log.Printf("job %d audio cache: %v", j.id, e)
+		_, _ = j.db.Exec("UPDATE jobs SET cleanup=1,cache_warning=? WHERE id=?", locale.Job.AudioCacheWarning, j.id)
 		return
 	}
 	_, _ = j.db.ExecContext(j.ctx, "UPDATE jobs SET cleanup=0,cache_warning='' WHERE id=?", j.id)
@@ -269,6 +270,6 @@ func (j *job) cleanWork() {
 		return
 	}
 	if err := os.RemoveAll(j.files.JobDir(j.id)); err != nil {
-		log.Printf("清理任務 %d：%v", j.id, err)
+		log.Printf("cleaning up job %d: %v", j.id, err)
 	}
 }

@@ -1,0 +1,13 @@
+{
+  "CommandRules": "使用者的判讀規則（可擴充預設指令類型，輸出仍遵守指定 JSON 格式）：%s\n額外類別：%s。符合時把類別名稱填在 category，額外類別的 type 使用 mark。",
+  "CoarseSpan": "20 至 30",
+  "StandardSpan": "5 至 15",
+  "DetailedSpan": "1 至 5",
+  "ArchiveDuration": "每個區段最長約五分鐘，",
+  "ChapterExtra": "補充分章需求：",
+  "LiveUnit": "本次直播每段最長約 %d 分鐘，前後文只供理解，跨段事件僅在焦點發言所在段收錄。追錄中斷期間的內容未知，禁止自行補述。",
+  "RuleReason": "收錄原因只寫原句如何符合規則，摘要寫當時的情境，兩者不要重複。",
+  "RetryScan": "上次輸出有誤，請重新分析並更正：",
+  "RetryUnit": "上次輸出有誤，請更正：",
+  "RetryRules": "上次回覆未通過檢查。%s。請完整重列事件，focus 只能用第 %d 到 %d 行。前後文只供參考，沒有符合的事件請回傳 {\"events\":[]}。"
+}

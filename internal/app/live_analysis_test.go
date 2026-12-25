@@ -14,12 +14,16 @@ import (
 	"testing"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/service/analysis"
 	"yt-marker/internal/service/profile"
 )
 
 func TestLiveIncrementalResumeAndTail(t *testing.T) {
+	p, err := profile.Factory()
+	must(t, err)
+	clip := p.Rules[0].Name
 	var calls atomic.Int32
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ Messages []struct{ Content string } }
@@ -44,18 +48,18 @@ func TestLiveIncrementalResumeAndTail(t *testing.T) {
 		switch {
 		case strings.Contains(prompt, `"chapters"`):
 			if n == 1 {
-				raw = `{"chapters":[{"from":1,"title":"開場","summary":"故事"}]}`
+				raw = `{"chapters":[{"from":1,"title":"Intro","summary":"Story"}]}`
 			} else {
 				raw = "[]"
 			}
 		case strings.Contains(prompt, `"events"`):
 			if n <= 3 {
-				raw = `{"events":[{"tags":["剪輯請求"],"summary":"剪輯","from":2,"focus":3,"to":3}]}`
+				raw = `{"events":[{"tags":["` + clip + `"],"summary":"Clip","from":2,"focus":3,"to":3}]}`
 			} else if n <= 6 {
-				if msg.Lines[1][1] != "這段請剪輯" {
+				if msg.Lines[1][1] != "Clip this please" {
 					t.Error(msg)
 				}
-				raw = `{"events":[{"tags":["剪輯請求"],"summary":"剪輯","from":1,"focus":2,"to":2}]}`
+				raw = `{"events":[{"tags":["` + clip + `"],"summary":"Clip","from":1,"focus":2,"to":2}]}`
 			} else {
 				raw = "[]"
 			}
@@ -72,15 +76,13 @@ func TestLiveIncrementalResumeAndTail(t *testing.T) {
 	must(t, e)
 	defer func() { s.db.Close() }()
 	ctx := context.Background()
-	p, e := profile.Factory()
-	must(t, e)
 	opts := domain.Selection{LiveMinutes: 10, ASR: "demo", AI: true, LLM: "demo", Profile: &p}
-	_, e = s.create(ctx, "abcdefghijk", "測試", "live", "", &opts, 0)
+	_, e = s.create(ctx, "abcdefghijk", "test", "live", "", &opts, 0)
 	must(t, e)
 	src, e := s.takeLive(ctx)
 	must(t, e)
-	c := []domain.Cue{{Start: 1, End: 3, Text: "開場"}, {Start: 590, End: 599, Text: "意外"}, {Start: 605, End: 610, Text: "這段請剪輯"}}
-	src.view = domain.Timeline{LiveChunks: 1, Duration: 719, Lines: 3, Source: "直播追錄"}
+	c := []domain.Cue{{Start: 1, End: 3, Text: "Intro"}, {Start: 590, End: 599, Text: "Surprise"}, {Start: 605, End: 610, Text: "Clip this please"}}
+	src.view = domain.Timeline{LiveChunks: 1, Duration: 719, Lines: 3, Source: locale.Live.Source}
 	must(t, src.files.SaveLive(src.id, 0, c))
 	save := func(duration float64) {
 		src.view.Duration = duration
@@ -123,7 +125,7 @@ func TestLiveIncrementalResumeAndTail(t *testing.T) {
 	src.view, e = src.Timeline(ctx, src.id)
 	must(t, e)
 	idle()
-	more := []domain.Cue{{Start: 1195, End: 1199, Text: "後續"}, {Start: 1201, End: 1205, Text: "結尾"}}
+	more := []domain.Cue{{Start: 1195, End: 1199, Text: "Follow-up"}, {Start: 1201, End: 1205, Text: "Ending"}}
 	must(t, src.files.SaveLive(src.id, 1, more))
 	c = append(c, more...)
 	src.view.LiveChunks = 2
@@ -136,7 +138,7 @@ func TestLiveIncrementalResumeAndTail(t *testing.T) {
 	// Publication while the judge is still running must not lose the tail.
 	_, e = s.db.Exec("update jobs set state='running' where id=2")
 	must(t, e)
-	must(t, src.publish(c, "直播追錄"))
+	must(t, src.publish(c, locale.Live.Source))
 	j.ctx = ctx
 	must(t, j.waitForLive())
 	j = run()
@@ -245,13 +247,13 @@ func TestParallelWorkflow(t *testing.T) {
 			}
 		}
 	}
-	first := add("第一份稿")
+	first := add("First transcript")
 	select {
 	case <-entered:
 	case <-ctx.Done():
 		t.Fatal("first analysis never started")
 	}
-	next := add("第二份稿")
+	next := add("Second transcript")
 	wait(next, "done")
 	wait(first+1, "running")
 	wait(next+1, "queued")

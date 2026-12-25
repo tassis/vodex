@@ -26,26 +26,26 @@ func promptPassword(in io.Reader, out io.Writer) ([]byte, error) {
 		fmt.Fprintln(out)
 		return b, err
 	}
-	password, err := read("請輸入工作台的新密碼（帳號 admin）：")
+	password, err := read("New password for admin: ")
 	if err != nil {
 		return nil, err
 	}
-	confirm, err := read("請再次輸入密碼：")
+	confirm, err := read("Confirm password: ")
 	if err != nil {
 		return nil, err
 	}
 	if !bytes.Equal(password, confirm) {
-		return nil, errors.New("兩次輸入的密碼不一致，未更新密碼")
+		return nil, errors.New("passwords do not match, password unchanged")
 	}
 	return password, nil
 }
 
 func (o *options) passwordCommand() *cobra.Command {
 	return &cobra.Command{
-		Use: "set-password", Short: "設定或重設工作台 admin 密碼",
+		Use: "set-password", Short: "Set or reset the admin password",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				return errors.New("請在提示後輸入密碼，或從標準輸入提供密碼")
+				return errors.New("enter a password at the prompt or provide one on standard input")
 			}
 			return nil
 		},
@@ -57,7 +57,7 @@ func (o *options) passwordCommand() *cobra.Command {
 			if err = auth.SavePassword(o.dir, password); err != nil {
 				return err
 			}
-			cmd.Println("已設定工作台帳號 admin 的密碼。若服務正在執行，請重新啟動以套用。")
+			cmd.Println("Admin password saved. Restart any running server to apply it.")
 			return nil
 		},
 	}

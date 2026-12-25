@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/store/db"
 )
@@ -27,7 +28,7 @@ func newVersion(ctx context.Context, q *db.Queries, producer int64, vid, title, 
 func (s *Service) JudgeVersion(ctx context.Context, id int64, models domain.Selection) (int64, error) {
 	v, err := s.queries.GetVersion(ctx, id)
 	if err != nil {
-		return 0, errors.New("找不到逐字稿版本")
+		return 0, errors.New(locale.Job.VersionNotFound)
 	}
 	models.Version = v.ID
 	models.Only = false
@@ -39,5 +40,5 @@ func (j *job) publishVersion(q *db.Queries, asset int64, source string) error {
 	if err != nil {
 		return err
 	}
-	return q.ReleaseAnalyses(j.ctx, db.ReleaseAnalysesParams{Stage: "等待判讀", Version: version})
+	return q.ReleaseAnalyses(j.ctx, db.ReleaseAnalysesParams{Stage: locale.Job.WaitingForAnalysis, Version: version})
 }

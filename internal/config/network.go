@@ -19,7 +19,7 @@ func (c *Config) validateNetwork() error {
 	}
 	ip, err := netip.ParseAddr(c.Listen)
 	if err != nil {
-		return errors.New("listen 請填監聽 IP，例如 192.168.1.20 或 0.0.0.0，埠號另用 -port 指定")
+		return errors.New("listen must be an IP address, use --port for the port number")
 	}
 	c.Listen = ip.Unmap().String()
 	for i, entry := range c.AllowedHosts {
@@ -30,7 +30,7 @@ func (c *Config) validateNetwork() error {
 		}
 		for _, label := range strings.Split(name, ".") {
 			if len(name) > 253 || !hostLabel.MatchString(label) {
-				return errors.New("allowedHosts 請逐項填主機名稱或 IP，省略協定、埠號和路徑")
+				return errors.New("allowedHosts entries must be hostnames or IP addresses without a scheme, port or path")
 			}
 		}
 		c.AllowedHosts[i] = name

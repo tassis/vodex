@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 )
 
@@ -18,7 +19,7 @@ func (h *handler) segment(r *http.Request) (any, error) {
 	}
 	i, err := strconv.Atoi(chi.URLParam(r, "index"))
 	if err != nil || i < 0 {
-		return nil, errors.New("無效片段")
+		return nil, errors.New(locale.API.InvalidSegment)
 	}
 	return h.Segment(r.Context(), id, i)
 }
@@ -49,7 +50,7 @@ func (h *handler) audio(r *http.Request) (any, error) {
 	case "pin":
 		var b struct{ Pinned bool }
 		if json.NewDecoder(r.Body).Decode(&b) != nil {
-			return nil, errors.New("請指定保留方式")
+			return nil, errors.New(locale.API.SelectRetention)
 		}
 		return h.PinAudio(r.Context(), id, b.Pinned)
 	case "transcribe":
@@ -58,7 +59,7 @@ func (h *handler) audio(r *http.Request) (any, error) {
 			return h.TranscribeAudio(r.Context(), id, b.ASR, b.Request)
 		}
 	}
-	return nil, errors.New("請選擇轉錄模型")
+	return nil, errors.New(locale.API.SelectModel)
 }
 
 func (h *handler) judge(r *http.Request) (any, error) {
@@ -80,7 +81,7 @@ func (h *handler) ask(r *http.Request) (any, error) {
 	}
 	var q domain.ChatRequest
 	if json.NewDecoder(r.Body).Decode(&q) != nil {
-		return nil, errors.New("無效的對話請求")
+		return nil, errors.New(locale.API.InvalidChat)
 	}
 	return h.AskChat(r.Context(), id, q)
 }
@@ -96,7 +97,7 @@ func (h *handler) resolve(r *http.Request) (any, error) {
 	}
 	var b struct{ Action string }
 	if json.NewDecoder(r.Body).Decode(&b) != nil {
-		return nil, errors.New("無效操作")
+		return nil, errors.New(locale.API.InvalidAction)
 	}
 	return h.ResolveChat(r.Context(), id, turn, b.Action)
 }
@@ -108,7 +109,7 @@ func (h *handler) correct(r *http.Request) (any, error) {
 	}
 	var b struct{ Replacements []domain.Replacement }
 	if json.NewDecoder(r.Body).Decode(&b) != nil {
-		return nil, errors.New("請提供修正內容")
+		return nil, errors.New(locale.API.ProvideCorrections)
 	}
 	return h.CorrectText(r.Context(), id, b.Replacements)
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/auth"
 	"yt-marker/internal/config"
 	"yt-marker/internal/domain"
@@ -84,7 +85,7 @@ func respond(fn func(*http.Request) (any, error)) http.HandlerFunc {
 func pathID(r *http.Request, key string) (int64, error) {
 	id, err := strconv.ParseInt(chi.URLParam(r, key), 10, 64)
 	if err != nil || id < 1 {
-		return 0, errors.New("無效的編號")
+		return 0, errors.New(locale.API.InvalidID)
 	}
 	return id, nil
 }

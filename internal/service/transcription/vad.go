@@ -9,6 +9,7 @@ import (
 
 	silerovad "github.com/vithnilica/go-silerovad"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/provider"
 )
@@ -103,13 +104,13 @@ func (r Recognizer) PCM(ctx context.Context, pcm []byte, step string, live bool)
 		var err error
 		spans, err = SpeechRanges(ctx, pcm)
 		if err != nil {
-			return nil, fmt.Errorf("人聲偵測失敗：%w", err)
+			return nil, fmt.Errorf(locale.Media.VADFailed, err)
 		}
 	}
 	return TranscribeSpans(pcm, spans, func(i int, wav []byte) ([]domain.Cue, error) {
 		label := step
 		if len(spans) > 1 {
-			label += fmt.Sprintf(" · 人聲 %d / %d", i+1, len(spans))
+			label += fmt.Sprintf(locale.Media.VoiceSpan, i+1, len(spans))
 		}
 		var out []domain.Cue
 		err := r.Attempt(label, func() error {

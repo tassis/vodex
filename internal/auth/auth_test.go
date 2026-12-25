@@ -21,7 +21,7 @@ func TestPasswordStorage(t *testing.T) {
 		t.Fatal("missing password should require setup")
 	}
 	path := filepath.Join(dir, passwordFile)
-	password := []byte("密碼:sample")
+	password := []byte("pässword:sample")
 	must(t, CreatePassword(dir, password))
 	if err := CreatePassword(dir, []byte("overwrite")); !os.IsExist(err) {
 		t.Fatal("setup overwrote a password")

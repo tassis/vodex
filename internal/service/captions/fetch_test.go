@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/provider"
 )
 
@@ -31,11 +32,11 @@ func TestFetchTrackPriorityAndFallback(t *testing.T) {
 		case manual:
 			return []string{"empty file"}, nil
 		default:
-			return []string{"WEBVTT\n", "1\n00:00:01,000 --> 00:00:02,000\n觀眾接手"}, nil
+			return []string{"WEBVTT\n", "1\n00:00:01,000 --> 00:00:02,000\nViewer took over"}, nil
 		}
 	})
 	cues, label, err := Fetch(t.Context(), source, video, t.TempDir())
-	if err != nil || label != "自動字幕" || len(cues) != 1 || cues[0].Text != "觀眾接手" {
+	if err != nil || label != locale.Media.AutomaticCaptions || len(cues) != 1 || cues[0].Text != "Viewer took over" {
 		t.Fatal(cues, label, err)
 	}
 	if !slices.Equal(tried, []provider.SubtitleTrack{original, manual, auto}) {

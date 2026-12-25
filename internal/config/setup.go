@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"yt-marker/assets/locale"
 )
 
 func (c Config) HasProvider() bool {
@@ -16,7 +18,7 @@ func (c Config) HasProvider() bool {
 // legacy settings, and never persist the listener override from the CLI.
 func (c *Config) SetProvider(path, endpoint, secret string) error {
 	if c.HasProvider() {
-		return errors.New("模型服務已設定")
+		return errors.New(locale.Setup.AlreadyConfigured)
 	}
 	next := *c
 	next.Base = endpoint
@@ -25,7 +27,7 @@ func (c *Config) SetProvider(path, endpoint, secret string) error {
 		return err
 	}
 	if !next.HasProvider() {
-		return errors.New("請填寫 oMLX API 位址和 Secret")
+		return errors.New(locale.Setup.ProviderRequired)
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -33,14 +35,14 @@ func (c *Config) SetProvider(path, endpoint, secret string) error {
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil || fields == nil {
-		return errors.New("設定檔格式錯誤")
+		return errors.New(locale.Setup.InvalidConfig)
 	}
 	disk, err := parse(raw, c.Listen)
 	if err != nil {
 		return err
 	}
 	if disk.Base != c.Base || disk.Key != c.Key {
-		return errors.New("模型設定已變更，請重新啟動服務")
+		return errors.New(locale.Setup.ConfigChanged)
 	}
 	delete(fields, "base")
 	delete(fields, "key")

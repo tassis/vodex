@@ -1,0 +1,19 @@
+{
+  "Node": "Node.js（node 或 nodejs）",
+  "MissingTool": "找不到可執行的 %s，請確認已安裝並加入服務帳號的 PATH",
+  "UpdateDownloader": "無法使用 --js-runtimes，請更新 yt-dlp",
+  "CheckFailed": "無法執行版本檢查，請確認安裝與執行權限",
+  "CheckTimedOut": "版本檢查逾時，請稍後再試",
+  "UnknownVersion": "無法辨識版本，請確認執行檔是否正確",
+  "NotLive": "這個網址不是進行中的直播，存檔請用自動模式",
+  "Disconnected": "直播串流中斷",
+  "DownloadFailed": "音訊下載失敗，請重試或匯入字幕",
+  "Unavailable": "無法取得公開影片，請檢查網路或匯入字幕",
+  "ManualCaptions": "人工字幕",
+  "AutomaticCaptions": "自動字幕",
+  "DecodeFailed": "第 %d 段音訊解碼失敗",
+  "Chunk": "第 %d 段",
+  "ChunkFailed": "第 %d 段：%w",
+  "VADFailed": "人聲偵測失敗：%w",
+  "VoiceSpan": " · 人聲 %d / %d"
+}

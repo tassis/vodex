@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 )
 
@@ -21,7 +22,7 @@ var digest = regexp.MustCompile("^[0-9a-f]{64}$")
 
 func (f Files) transcript(id string) (string, error) {
 	if !digest.MatchString(id) {
-		return "", errors.New("逐字稿識別碼無效")
+		return "", errors.New(locale.Job.InvalidTranscriptID)
 	}
 	return filepath.Join(string(f), "transcripts", id+".json.gz"), nil
 }
@@ -47,7 +48,7 @@ func (f Files) Read(id string) ([]domain.Cue, error) {
 	}
 	var cues []domain.Cue
 	if err = read(path, &cues); err != nil {
-		return nil, fmt.Errorf("讀取逐字稿失敗：%w", err)
+		return nil, fmt.Errorf(locale.Job.ReadTranscript, err)
 	}
 	return cues, nil
 }

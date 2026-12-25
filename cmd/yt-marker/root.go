@@ -10,14 +10,14 @@ import (
 func newRoot(args []string) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "yt-marker",
-		Short:         "YouTube 直播追錄、逐字稿與事件分析工作台",
-		Long:          "YouTube 直播追錄、逐字稿與事件分析工作台。省略指令時執行 serve。",
+		Short:         "Record YouTube streams and analyze transcripts",
+		Long:          "Record YouTube streams and analyze transcripts. Runs serve by default.",
 		Example:       "  yt-marker init-config\n  yt-marker set-password\n  yt-marker check-tools\n  yt-marker serve --listen 0.0.0.0 --port 8787",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	var o options
-	root.PersistentFlags().StringVar(&o.dir, "data", "", "資料目錄（預設使用 YT_DATA 或執行檔旁的 data）")
+	root.PersistentFlags().StringVar(&o.dir, "data", "", "Data directory (defaults to YT_DATA or data next to the executable)")
 	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
 		if o.dir == "" {
 			o.dir = os.Getenv("YT_DATA")
@@ -34,7 +34,7 @@ func newRoot(args []string) *cobra.Command {
 
 	serve, initConfig := o.serveCommand(), o.initCommand()
 	for _, c := range []*cobra.Command{serve, initConfig} {
-		c.Flags().StringVar(&o.config, "config", "", "JSON 設定檔（預設為資料目錄內的 config.json）")
+		c.Flags().StringVar(&o.config, "config", "", "JSON configuration file (defaults to config.json in the data directory)")
 	}
 	root.AddCommand(serve, initConfig, o.passwordCommand(), checkCommand())
 	root.SetArgs(commandArgs(args))

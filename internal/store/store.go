@@ -16,6 +16,7 @@ import (
 	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/store/db"
 )
 
@@ -36,7 +37,7 @@ func Open(dir string) (*sql.DB, error) {
 				return nil, err
 			}
 			if len(entries) > 0 {
-				return nil, errors.New("找不到 marker.sqlite，資料目錄已有工作檔、音訊或逐字稿。請還原同一份備份的資料庫，或指定空白資料目錄")
+				return nil, errors.New("marker.sqlite is missing from a nonempty data directory, restore the matching database backup or use an empty directory")
 			}
 		}
 		if err := os.MkdirAll(filepath.Join(dir, name), 0700); err != nil {
@@ -74,7 +75,7 @@ func initialize(conn *sql.DB, dir string) error {
 		return err
 	}
 	q := db.New(conn)
-	if err = q.ResumeJobs(ctx, "等待續跑"); err != nil {
+	if err = q.ResumeJobs(ctx, locale.Job.ResumePending); err != nil {
 		return err
 	}
 	return recoverFiles(ctx, dir, q)

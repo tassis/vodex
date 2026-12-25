@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"sort"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/provider"
 )
@@ -41,9 +42,9 @@ func Fetch(ctx context.Context, source provider.SubtitleSource, video provider.V
 		}
 		for _, raw := range files {
 			if cues := Parse(raw); len(cues) > 0 {
-				label := "人工字幕"
+				label := locale.Media.ManualCaptions
 				if t.Automatic {
-					label = "自動字幕"
+					label = locale.Media.AutomaticCaptions
 				}
 				return cues, label, nil
 			}

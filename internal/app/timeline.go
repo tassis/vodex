@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/store"
 )
@@ -14,7 +15,7 @@ func (j *job) subtitlesView(cues []domain.Cue, source string) error {
 		end = max(end, q.End)
 	}
 	if end > 86400*30 {
-		return errors.New("字幕時間超出支援範圍")
+		return errors.New(locale.Job.CaptionOutOfRange)
 	}
 	total := int(math.Ceil(end / 300))
 	j.view = domain.Timeline{Source: source, Duration: end, AI: j.cfg.AI, Total: total, Ready: total, Lines: len(cues), AudioSeconds: j.view.AudioSeconds, WorkSeconds: j.view.WorkSeconds}

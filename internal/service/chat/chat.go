@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/prompt"
 	"yt-marker/internal/provider"
@@ -91,10 +92,10 @@ func shorten(s string, n int) string {
 // transcripts without whitespace. Always send original lines with stable IDs.
 func chatContext(c []domain.Cue, events []domain.Marker, q domain.ChatRequest) (map[int]bool, []any, []map[string]any, error) {
 	if q.Target < 0 || q.Target > len(events) {
-		return nil, nil, nil, errors.New("找不到指定事件")
+		return nil, nil, nil, errors.New(locale.Chat.EventNotFound)
 	}
 	if (q.Start == nil) != (q.End == nil) || q.Start != nil && (*q.Start < 0 || *q.End <= *q.Start) {
-		return nil, nil, nil, errors.New("請確認起訖時間")
+		return nil, nil, nil, errors.New(locale.Chat.InvalidRange)
 	}
 	terms := map[string]bool{}
 	chars := []rune(captions.MatchKey(q.Question))
@@ -161,7 +162,7 @@ func chatContext(c []domain.Cue, events []domain.Marker, q domain.ChatRequest) (
 		ranked = append(ranked, candidate{i, rank})
 	}
 	if len(ranked) == 0 {
-		return nil, nil, nil, errors.New("所選時間內沒有逐字稿")
+		return nil, nil, nil, errors.New(locale.Chat.NoTranscript)
 	}
 	sort.SliceStable(ranked, func(i, k int) bool { return ranked[i].rank > ranked[k].rank })
 	allowed := map[int]bool{}
@@ -196,18 +197,18 @@ func chatContext(c []domain.Cue, events []domain.Marker, q domain.ChatRequest) (
 
 func (s *Editor) AskChat(ctx context.Context, id int64, q domain.ChatRequest) (int64, error) {
 	if q.Polish {
-		q.Question = "潤飾這段的標題與摘要"
+		q.Question = locale.Chat.PolishQuestion
 		q.Start, q.End = nil, nil
 	}
 	if strings.TrimSpace(q.Question) == "" || len(q.Question) > 6000 || strings.TrimSpace(q.Model) == "" || len(q.Model) > 512 {
-		return 0, errors.New("請選擇模型並輸入問題，最多 6000 位元組")
+		return 0, errors.New(locale.Chat.InvalidQuestion)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
 	var jobID int64
 	var fingerprint string
 	if e := s.db.QueryRowContext(ctx, `SELECT j.id,t.fingerprint FROM jobs j JOIN analyses a ON a.job=j.id JOIN transcript_versions v ON v.id=a.version JOIN transcripts t ON t.id=v.asset WHERE j.id=? AND j.state='done'`, id).Scan(&jobID, &fingerprint); e != nil {
-		return 0, errors.New("請選擇有完整逐字稿的已完成分析")
+		return 0, errors.New(locale.Chat.SelectAnalysis)
 	}
 	c, err := s.files.Read(fingerprint)
 	if err != nil {
@@ -284,7 +285,7 @@ func (s *Editor) answerChat(ctx context.Context, q domain.ChatRequest, jobID int
 		var child int64
 		if e = rows.Scan(&data, &resolved, &child); e != nil || json.Unmarshal(data, &prev) != nil {
 			rows.Close()
-			return chatTurn{}, errors.New("無法讀取對話紀錄")
+			return chatTurn{}, errors.New(locale.Chat.ReadHistory)
 		}
 		memory := map[string]any{"question": shorten(prev.Question, 500), "answer": shorten(prev.Answer, 800), "target": prev.Target, "rule": prev.Rule, "resolved": resolved, "child": child}
 		if len(history) == 0 && !resolved {
@@ -321,7 +322,7 @@ func (s *Editor) answerChat(ctx context.Context, q domain.ChatRequest, jobID int
 	}
 	for _, change := range reply.Changes {
 		if change.Op != "add" && !seen[change.Index] {
-			return chatTurn{}, errors.New("草稿包含本次範圍以外的事件，請指定事件後重試")
+			return chatTurn{}, errors.New(locale.Chat.OutOfScope)
 		}
 	}
 	return reply.validate(q, allowed, c, events)
@@ -329,7 +330,7 @@ func (s *Editor) answerChat(ctx context.Context, q domain.ChatRequest, jobID int
 
 func (reply chatResponse) validate(q domain.ChatRequest, allowed map[int]bool, c []domain.Cue, events []domain.Marker) (chatTurn, error) {
 	t := chatTurn{ChatRequest: q, Answer: strings.TrimSpace(reply.Answer), Read: len(allowed), Total: len(c)}
-	invalid := errors.New("模型引用了無效的行號或事件，請指定片段後重試")
+	invalid := errors.New(locale.Chat.InvalidCitation)
 	if t.Answer == "" || len(reply.Changes) > 60 {
 		return t, invalid
 	}
@@ -338,7 +339,7 @@ func (reply chatResponse) validate(q domain.ChatRequest, allowed map[int]bool, c
 		r.Name = strings.TrimSpace(r.Name)
 		r.Prompt = strings.TrimSpace(r.Prompt)
 		if r.Name == "" || r.Prompt == "" || len(r.Name) > 240 || len(r.Prompt) > 4500 {
-			return t, errors.New("模型產生的規則缺少名稱或需求")
+			return t, errors.New(locale.Chat.IncompleteRule)
 		}
 		t.Rule = &domain.ExtractionRule{Name: r.Name, Prompt: r.Prompt, Before: 3, After: 2, Enabled: true, Color: "purple"}
 	}
@@ -407,7 +408,7 @@ func (reply chatResponse) validate(q domain.ChatRequest, allowed map[int]bool, c
 // transcript is referenced by ID; no inference or audio work is queued.
 func (s *Editor) ResolveChat(ctx context.Context, id, turnID int64, action string) (int64, error) {
 	if action != "apply" && action != "discard" {
-		return 0, errors.New("無效操作")
+		return 0, errors.New(locale.API.InvalidAction)
 	}
 	tx, e := s.db.BeginTx(ctx, nil)
 	if e != nil {
@@ -421,13 +422,13 @@ func (s *Editor) ResolveChat(ctx context.Context, id, turnID int64, action strin
 	e = tx.QueryRowContext(ctx, `SELECT c.data,c.resolved,coalesce(c.child,0),j.id,j.vid,j.title,a.version,j.models
  FROM chat_turns c JOIN jobs j ON j.id=c.job JOIN analyses a ON a.job=c.job WHERE c.job=? AND c.id=? AND j.state='done'`, id, turnID).Scan(&record, &resolved, &child, &source, &vid, &title, &version, &models)
 	if e != nil {
-		return 0, errors.New("找不到分析草稿")
+		return 0, errors.New(locale.Chat.DraftNotFound)
 	}
 	if resolved {
 		if child != 0 && action == "apply" {
 			return child, nil
 		}
-		return 0, errors.New("這份草稿已處理")
+		return 0, errors.New(locale.Chat.DraftProcessed)
 	}
 	var turn chatTurn
 	view, err := store.ReadView(ctx, s.queries.WithTx(tx), source)
@@ -436,7 +437,7 @@ func (s *Editor) ResolveChat(ctx context.Context, id, turnID int64, action strin
 	}
 	var opts domain.Selection
 	if json.Unmarshal(record, &turn) != nil || len(turn.Changes) == 0 || json.Unmarshal(models, &opts) != nil {
-		return 0, errors.New("沒有可套用的草稿")
+		return 0, errors.New(locale.Chat.NoDraft)
 	}
 	if action == "apply" {
 		edits := map[int]*domain.Marker{}
@@ -464,7 +465,7 @@ func (s *Editor) ResolveChat(ctx context.Context, id, turnID int64, action strin
 			start := 0.0
 			if prev >= 0 {
 				if result[prev].At >= m.At {
-					return 0, errors.New("章節起點重複，請調整提案")
+					return 0, errors.New(locale.Chat.DuplicateChapter)
 				}
 				result[prev].Excerpt.End = m.At
 				start = m.At
@@ -476,9 +477,9 @@ func (s *Editor) ResolveChat(ctx context.Context, id, turnID int64, action strin
 		opts.EditedFrom = source
 		opts.ChatModel = turn.Model
 		b, _ := json.Marshal(opts)
-		label := fmt.Sprintf("對話修訂 · A%d · %s", source, turn.Model)
+		label := fmt.Sprintf(locale.Chat.Revision, source, turn.Model)
 		if turn.Batch {
-			label = fmt.Sprintf("批次修正 · A%d", source)
+			label = fmt.Sprintf(locale.Chat.CorrectionRevision, source)
 		}
 		res, e := tx.ExecContext(ctx, "INSERT INTO jobs(vid,title,mode,state,stage,progress,models) VALUES(?,?,'rejudge','done',?,100,?)", vid, title, label, string(b))
 		if e != nil {

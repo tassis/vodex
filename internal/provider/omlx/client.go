@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/domain"
 	"yt-marker/internal/provider"
 )
@@ -34,7 +35,7 @@ var client = http.Client{Timeout: 15 * time.Minute, CheckRedirect: func(*http.Re
 
 func (c Client) call(ctx context.Context, path, typ string, body io.Reader, out any) error {
 	if c.endpoint == "" {
-		return errors.New("伺服器尚未設定 oMLX，請聯絡管理者")
+		return errors.New(locale.Model.NotConfigured)
 	}
 	method := "GET"
 	if body != nil {
@@ -42,7 +43,7 @@ func (c Client) call(ctx context.Context, path, typ string, body io.Reader, out 
 	}
 	req, e := http.NewRequestWithContext(ctx, method, c.endpoint+path, body)
 	if e != nil {
-		return errors.New("無法建立 oMLX 請求，請聯絡管理者")
+		return errors.New(locale.Model.RequestFailed)
 	}
 	if c.secret != "" {
 		req.Header.Set("Authorization", "Bearer "+c.secret)
@@ -54,29 +55,29 @@ func (c Client) call(ctx context.Context, path, typ string, body io.Reader, out 
 	if e != nil {
 		var dns *net.DNSError
 		if errors.As(e, &dns) {
-			return provider.Retryable(errors.New("伺服器無法解析 oMLX 位址，請聯絡管理者"))
+			return provider.Retryable(errors.New(locale.Model.DNSFailed))
 		}
-		return provider.Retryable(errors.New("無法連上 oMLX，請稍後重試或聯絡管理者"))
+		return provider.Retryable(errors.New(locale.Model.Unreachable))
 	}
 	defer r.Body.Close()
 	if r.StatusCode == 401 || r.StatusCode == 403 {
-		return errors.New("oMLX 拒絕連線，請聯絡管理者")
+		return errors.New(locale.Model.Refused)
 	}
 	if r.StatusCode == http.StatusConflict {
 		var reply struct{ Error struct{ Message string } }
 		if json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&reply) == nil && strings.Contains(strings.ToLower(reply.Error.Message), "busy") {
-			return provider.Retryable(errors.New("oMLX 模型忙碌，請等待現有請求結束（HTTP 409）"))
+			return provider.Retryable(errors.New(locale.Model.Busy))
 		}
-		return errors.New("oMLX 請求與目前設定衝突（HTTP 409）")
+		return errors.New(locale.Model.Conflict)
 	}
 	if r.StatusCode == 408 || r.StatusCode == 429 || r.StatusCode >= 500 {
 		return provider.Retryable(fmt.Errorf("oMLX %s HTTP %d", path, r.StatusCode))
 	}
 	if r.StatusCode/100 != 2 {
-		return fmt.Errorf("oMLX %s HTTP %d，請檢查 API 及模型 ID", path, r.StatusCode)
+		return fmt.Errorf(locale.Model.HTTPError, path, r.StatusCode)
 	}
 	if json.NewDecoder(io.LimitReader(r.Body, 64<<20)).Decode(out) != nil {
-		return provider.Retryable(errors.New("oMLX 回傳格式錯誤"))
+		return provider.Retryable(errors.New(locale.Model.InvalidResponse))
 	}
 	return nil
 }
@@ -89,7 +90,7 @@ func (c Client) Models(ctx context.Context) ([]provider.Model, error) {
 		return nil, e
 	}
 	if v.Data == nil {
-		return nil, errors.New("找不到模型清單")
+		return nil, errors.New(locale.Model.MissingList)
 	}
 	sort.Slice(v.Data, func(i, k int) bool { return v.Data[i].ID < v.Data[k].ID })
 	return v.Data, nil
@@ -104,7 +105,7 @@ func (c Client) Chat(ctx context.Context, model, prompt string, msg []byte, limi
 		return "", e
 	}
 	if len(result.Choices) == 0 {
-		return "", provider.Retryable(errors.New("oMLX 未傳回判讀結果"))
+		return "", provider.Retryable(errors.New(locale.Model.MissingResult))
 	}
 	return result.Choices[0].Message.Content, nil
 }
@@ -132,7 +133,7 @@ func (c Client) Transcribe(ctx context.Context, model string, wav []byte) ([]dom
 		return nil, e
 	}
 	if len(v.Segments) == 0 && v.Text != "" {
-		return nil, errors.New("語音模型未提供時間戳，請改選 Whisper")
+		return nil, errors.New(locale.Model.MissingTimestamps)
 	}
 	return timedSpeech(v.Segments)
 }
@@ -145,7 +146,7 @@ func timedSpeech(segments []domain.Cue) ([]domain.Cue, error) {
 			continue
 		}
 		if seg.End < seg.Start || seg.Start < 0 || seg.End == 0 {
-			return nil, provider.Retryable(errors.New("語音模型回傳無效的時間戳"))
+			return nil, provider.Retryable(errors.New(locale.Model.InvalidTimestamps))
 		}
 		if seg.End == seg.Start {
 			// Keep the segment anchor, but don't claim word-level precision.

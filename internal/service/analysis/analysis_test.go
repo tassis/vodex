@@ -8,14 +8,14 @@ import (
 )
 
 func TestSinglePassModelLists(t *testing.T) {
-	c := []domain.Cue{{Start: 1, End: 2, Text: "交接"}}
+	c := []domain.Cue{{Start: 1, End: 2, Text: "Handoff"}}
 	b := scanBlocks(c)[0]
-	u := ruleUnit{block: b, rules: []domain.ExtractionRule{testRule("交接")}}
+	u := ruleUnit{block: b, rules: []domain.ExtractionRule{testRule("Handoff")}}
 	for _, tc := range []struct{ key, field, list string }{
-		{"highlight", "highlights", `[{"title":"交接","summary":"代班","from":1,"focus":1,"to":1}]`},
-		{"chapter", "chapters", `[{"title":"開場","summary":"交接","from":1}]`},
-		{"commands", "commands", `[{"type":"mark","summary":"交接","from":1,"focus":1,"to":1}]`},
-		{"rule", "events", `[{"tags":["交接"],"summary":"代班","from":1,"focus":1,"to":1}]`},
+		{"highlight", "highlights", `[{"title":"Handoff","summary":"Substitute","from":1,"focus":1,"to":1}]`},
+		{"chapter", "chapters", `[{"title":"Intro","summary":"Handoff","from":1}]`},
+		{"commands", "commands", `[{"type":"mark","summary":"Handoff","from":1,"focus":1,"to":1}]`},
+		{"rule", "events", `[{"tags":["Handoff"],"summary":"Substitute","from":1,"focus":1,"to":1}]`},
 	} {
 		t.Run(tc.key, func(t *testing.T) {
 			decode := func(raw string) ([]domain.Marker, error) {
@@ -53,9 +53,9 @@ func TestSinglePassModelLists(t *testing.T) {
 }
 
 func TestBareHighlightStillChecksEvidence(t *testing.T) {
-	c := []domain.Cue{{Start: 1, End: 2, Text: "原句"}}
+	c := []domain.Cue{{Start: 1, End: 2, Text: "Quote"}}
 	b := scanBlocks(c)[0]
-	if _, err := b.decodeUnit(c, "highlight", `[{"title":"測試","summary":"超出範圍","from":1,"focus":1,"to":2}]`); err == nil {
+	if _, err := b.decodeUnit(c, "highlight", `[{"title":"test","summary":"Out of range","from":1,"focus":1,"to":2}]`); err == nil {
 		t.Fatal("accepted invalid citation")
 	}
 }

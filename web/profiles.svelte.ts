@@ -1,4 +1,4 @@
-import defaults from "../internal/prompt/defaultRules.json";
+import defaults from "../assets/prompts/zh-TW/defaultRules.json";
 import { api, type Profile, type Rule } from "./api";
 export const presets = $state<{ items: Profile[] }>({ items: [] });
 export const colors = {

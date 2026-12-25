@@ -6,13 +6,14 @@ import (
 	"errors"
 	"time"
 
+	"yt-marker/assets/locale"
 	"yt-marker/internal/media"
 	"yt-marker/internal/provider"
 )
 
 type Source struct{}
 
-var errUnavailable = errors.New("無法取得公開影片，請檢查網路或匯入字幕")
+var errUnavailable = errors.New(locale.Media.Unavailable)
 
 var _ provider.VideoSource = Source{}
 

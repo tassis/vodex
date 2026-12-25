@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+
+	"yt-marker/assets/locale"
 )
 
 type Finding struct {
@@ -21,7 +23,7 @@ func DecodeObject(raw string, out any) error {
 	}
 	a, z := strings.Index(raw, "{"), strings.LastIndex(raw, "}")
 	if a < 0 || z <= a || json.Unmarshal([]byte(raw[a:z+1]), out) != nil {
-		return errors.New("模型回覆的格式無效，請重試")
+		return errors.New(locale.Model.InvalidObject)
 	}
 	return nil
 }

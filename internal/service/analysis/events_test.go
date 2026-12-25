@@ -13,7 +13,7 @@ func TestContextAcrossChunks(t *testing.T) {
 	for i := 1; i <= 501; i += 5 {
 		all = append(all, domain.Cue{Start: float64(i), End: float64(i + 2), Text: fmt.Sprint(i)})
 	}
-	all[60].Text = "這段剪成 short"
+	all[60].Text = "Make this a short"
 	hits := Candidates(all, "", true)
 	if len(hits) != 1 {
 		t.Fatal(hits)
@@ -32,9 +32,9 @@ func TestContextAcrossChunks(t *testing.T) {
 	if len(narrow.Lines) != 25 || store.Signature(narrow.Lines) == store.Signature(w.Lines) {
 		t.Fatal(narrow.Lines)
 	}
-	d := parseDecision("<think>ignored {}</think>" + `{"type":"clip","summary":" 前一輪翻盤 ","from":13,"to":35}`)
+	d := parseDecision("<think>ignored {}</think>" + `{"type":"clip","summary":" Last round comeback ","from":13,"to":35}`)
 	w.apply(&h.Marker, d)
-	if h.At != 301 || h.Type != "clip" || h.Summary != "前一輪翻盤" || h.Excerpt == nil || *h.Excerpt != (domain.Excerpt{Start: 181, End: 293}) {
+	if h.At != 301 || h.Type != "clip" || h.Summary != "Last round comeback" || h.Excerpt == nil || *h.Excerpt != (domain.Excerpt{Start: 181, End: 293}) {
 		t.Fatal(h)
 	}
 }
@@ -42,7 +42,7 @@ func TestContextAcrossChunks(t *testing.T) {
 func TestUncertainExcerpt(t *testing.T) {
 	w := contextWindow([]domain.Cue{{Start: 0, End: 5}, {Start: 5, End: 7}}, Match{Marker: domain.Marker{At: 0}}, 3, 2)
 	for _, s := range []string{
-		"invalid", `{"type":"other"}`, `{"type":"mark","summary":"無法確定","from":0,"to":0}`,
+		"invalid", `{"type":"other"}`, `{"type":"mark","summary":"Unsure","from":0,"to":0}`,
 		`{"type":"clip","summary":"x","from":2,"to":2}`, `{"type":"clip","summary":"x","from":1,"to":3}`,
 		`{"type":"clip","summary":"x","from":1,"to":0}`, `{"type":"review","summary":"x","from":1,"to":2}`,
 		`{"type":"clip","from":1,"to":2}`,

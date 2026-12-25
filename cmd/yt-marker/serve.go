@@ -16,7 +16,7 @@ func (o *options) serveCommand() *cobra.Command {
 	var port int
 	serve := &cobra.Command{
 		Use:   "serve",
-		Short: "啟動 HTTP 服務與任務佇列",
+		Short: "Start the HTTP server and job queue",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			path := o.configPath()
@@ -34,7 +34,7 @@ func (o *options) serveCommand() *cobra.Command {
 			return server.Serve(ctx, o.dir, path, cfg, port)
 		},
 	}
-	serve.Flags().StringVar(&listen, "listen", "", "監聽 IP，覆蓋設定檔的 listen")
-	serve.Flags().IntVar(&port, "port", 8787, "HTTP 監聽埠")
+	serve.Flags().StringVar(&listen, "listen", "", "Listen IP address (overrides the configured address)")
+	serve.Flags().IntVar(&port, "port", 8787, "HTTP port")
 	return serve
 }
