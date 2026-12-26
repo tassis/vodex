@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/prompt"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/prompt"
+	"vodex/internal/store/db"
 )
 
 type Manager struct {

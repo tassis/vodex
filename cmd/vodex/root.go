@@ -9,16 +9,19 @@ import (
 
 func newRoot(args []string) *cobra.Command {
 	root := &cobra.Command{
-		Use:           "yt-marker",
-		Short:         "Record YouTube streams and analyze transcripts",
-		Long:          "Record YouTube streams and analyze transcripts. Runs serve by default.",
-		Example:       "  yt-marker init-config\n  yt-marker set-password\n  yt-marker check-tools\n  yt-marker serve --listen 0.0.0.0 --port 8787",
+		Use:           "vodex",
+		Short:         "AI-powered livestream transcription, indexing, and analysis for personal use",
+		Long:          "AI-powered livestream transcription, indexing, and analysis for personal use. Runs serve by default.",
+		Example:       "  vodex init-config\n  vodex set-password\n  vodex check-tools\n  vodex serve --listen 0.0.0.0 --port 8787",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	var o options
-	root.PersistentFlags().StringVar(&o.dir, "data", "", "Data directory (defaults to YT_DATA or data next to the executable)")
+	root.PersistentFlags().StringVar(&o.dir, "data", "", "Data directory (defaults to VODEX_DATA or data next to the executable)")
 	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		if o.dir == "" {
+			o.dir = os.Getenv("VODEX_DATA")
+		}
 		if o.dir == "" {
 			o.dir = os.Getenv("YT_DATA")
 		}

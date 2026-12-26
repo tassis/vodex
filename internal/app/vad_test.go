@@ -11,18 +11,18 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"yt-marker/internal/config"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/provider/omlx"
-	"yt-marker/internal/service/transcription"
+	"vodex/internal/config"
+	"vodex/internal/domain"
+	"vodex/internal/provider/omlx"
+	"vodex/internal/service/transcription"
 )
 
 func TestVADSample(t *testing.T) {
-	path := os.Getenv("YT_MARKER_VAD_SAMPLE")
+	path := os.Getenv("VODEX_VAD_SAMPLE")
 	if path == "" {
-		t.Skip("set YT_MARKER_VAD_SAMPLE to a local recording")
+		t.Skip("set VODEX_VAD_SAMPLE to a local recording")
 	}
-	ff := os.Getenv("YT_MARKER_FFMPEG")
+	ff := os.Getenv("VODEX_FFMPEG")
 	pcm, err := exec.Command(ff, "-nostdin", "-v", "error", "-i", path, "-t", "304", "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "pipe:1").Output()
 	must(t, err)
 	spans, err := transcription.SpeechRanges(context.Background(), pcm)
@@ -31,16 +31,16 @@ func TestVADSample(t *testing.T) {
 		t.Logf("%.3f – %.3f", float64(s.Start)/transcription.BytesPerSecond, float64(s.End)/transcription.BytesPerSecond)
 	}
 
-	if os.Getenv("YT_MARKER_VAD_JOB_TEST") == "1" {
+	if os.Getenv("VODEX_VAD_JOB_TEST") == "1" {
 		testVADJob(t, pcm, spans)
 	}
-	if dir := os.Getenv("YT_MARKER_OMLX_TEST_DIR"); dir != "" {
+	if dir := os.Getenv("VODEX_OMLX_TEST_DIR"); dir != "" {
 		cfg, err := config.Load(dir)
 		must(t, err)
-		if model := os.Getenv("YT_MARKER_VAD_MODEL"); model != "" {
+		if model := os.Getenv("VODEX_VAD_MODEL"); model != "" {
 			cfg.ASR = model
 		}
-		if os.Getenv("YT_MARKER_VAD_BASELINE") == "1" {
+		if os.Getenv("VODEX_VAD_BASELINE") == "1" {
 			spans = []transcription.Span{{Start: 0, End: min(30*transcription.BytesPerSecond, len(pcm))}}
 			t.Log("Control: first 30s without VAD")
 		}

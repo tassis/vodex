@@ -6,11 +6,11 @@ import (
 	"sort"
 	"strings"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/prompt"
-	"yt-marker/internal/provider"
-	"yt-marker/internal/service/captions"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/prompt"
+	"vodex/internal/provider"
+	"vodex/internal/service/captions"
 )
 
 type ruleUnit struct {

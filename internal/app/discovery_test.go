@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"yt-marker/assets/prompts"
-	"yt-marker/internal/domain"
+	"vodex/assets/prompts"
+	"vodex/internal/domain"
 )
 
 func TestDiscoveryResumesWithoutKeywords(t *testing.T) {

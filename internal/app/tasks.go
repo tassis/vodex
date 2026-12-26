@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"strings"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/media"
 )
 
 // SubmitTask uses a snapshot of the chosen profile, just like a one-click

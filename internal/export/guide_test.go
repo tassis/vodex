@@ -3,7 +3,7 @@ package export
 import (
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestGuideSections(t *testing.T) {

@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
-	"yt-marker/internal/service/analysis"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/store"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/media"
+	"vodex/internal/service/analysis"
+	"vodex/internal/service/captions"
+	"vodex/internal/store"
 )
 
 func (j *job) ffmpeg() (string, error) {

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestParse(t *testing.T) {

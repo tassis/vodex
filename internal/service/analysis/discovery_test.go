@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestDiscoveryCoverage(t *testing.T) {

@@ -7,10 +7,10 @@ import (
 	"math"
 	"strings"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/prompt"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/prompt"
+	"vodex/internal/provider"
 )
 
 // A model can cite local line numbers only. Source timestamps never come from

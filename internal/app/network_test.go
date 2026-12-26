@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/config"
+	"vodex/internal/config"
 )
 
 func TestNetworkSettings(t *testing.T) {

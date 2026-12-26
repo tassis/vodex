@@ -9,12 +9,12 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/prompt"
-	"yt-marker/internal/provider"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/store"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/prompt"
+	"vodex/internal/provider"
+	"vodex/internal/service/captions"
+	"vodex/internal/store"
 )
 
 // Each cue belongs to one core. Only the evidence around a core overlaps.

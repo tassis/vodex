@@ -6,9 +6,9 @@ import (
 	"errors"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/media"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/media"
+	"vodex/internal/provider"
 )
 
 type Source struct{}

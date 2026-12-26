@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/profile"
-	"yt-marker/internal/testutil"
+	"vodex/internal/domain"
+	"vodex/internal/service/profile"
+	"vodex/internal/testutil"
 )
 
 //go:embed testdata/handover.srt
@@ -34,7 +34,7 @@ func TestChatWorkflow(t *testing.T) {
 	defer func() { s.db.Close() }()
 	model := "demo"
 	// The optional integration test uses synthetic text and a temporary database.
-	if conf := os.Getenv("YT_MARKER_OMLX_TEST_DIR"); conf != "" {
+	if conf := os.Getenv("VODEX_OMLX_TEST_DIR"); conf != "" {
 		s.useTestConfig(t, conf)
 		model = "qwen4"
 	} else {

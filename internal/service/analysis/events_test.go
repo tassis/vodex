@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/store"
+	"vodex/internal/domain"
+	"vodex/internal/store"
 )
 
 func TestContextAcrossChunks(t *testing.T) {

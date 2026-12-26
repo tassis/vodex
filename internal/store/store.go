@@ -16,8 +16,8 @@ import (
 	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/store/db"
 )
 
 //go:embed migrations/*.sql

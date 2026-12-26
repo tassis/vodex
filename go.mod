@@ -1,4 +1,4 @@
-module yt-marker
+module vodex
 
 go 1.26.10
 

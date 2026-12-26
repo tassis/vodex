@@ -17,14 +17,14 @@ import (
 
 	"golang.org/x/term"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/api"
-	"yt-marker/internal/app"
-	"yt-marker/internal/auth"
-	"yt-marker/internal/config"
-	"yt-marker/internal/provider/omlx"
-	"yt-marker/internal/provider/youtube"
-	"yt-marker/internal/service/setup"
+	"vodex/assets/locale"
+	"vodex/internal/api"
+	"vodex/internal/app"
+	"vodex/internal/auth"
+	"vodex/internal/config"
+	"vodex/internal/provider/omlx"
+	"vodex/internal/provider/youtube"
+	"vodex/internal/service/setup"
 )
 
 // Serve owns the data lock, database and background workers until shutdown.
@@ -93,7 +93,7 @@ func serveLocked(ctx context.Context, ln net.Listener, root, path string, cfg co
 		return err
 	}
 	addr := ln.Addr().(*net.TCPAddr)
-	log.Printf("YT Marker listening on %s using %s", addr, root)
+	log.Printf("vodex listening on %s using %s", addr, root)
 	if !addr.IP.IsLoopback() {
 		log.Print("Use an HTTPS reverse proxy or VPN for setup and access.")
 	}

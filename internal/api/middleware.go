@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"yt-marker/assets/locale"
-	"yt-marker/web"
+	"vodex/assets/locale"
+	"vodex/web"
 )
 
 func (s *handler) login(w http.ResponseWriter, r *http.Request) {
@@ -55,7 +55,7 @@ func (s *handler) protect(m http.Handler) http.Handler {
 			}
 			// Let the UI handle session expiry without a native password dialog.
 			if !marked || r.Header.Get("Accept") != "application/json" {
-				w.Header().Set("WWW-Authenticate", `Basic realm="YT Marker", charset="UTF-8"`)
+				w.Header().Set("WWW-Authenticate", `Basic realm="vodex", charset="UTF-8"`)
 			}
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return

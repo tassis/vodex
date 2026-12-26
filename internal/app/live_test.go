@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/media"
+	"vodex/internal/provider"
 )
 
 func TestLiveReconnect(t *testing.T) {

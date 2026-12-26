@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 // A task pins model IDs, never the API credential.

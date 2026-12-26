@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
 )
 
 // Completed transcripts are immutable. Publication always renames a complete

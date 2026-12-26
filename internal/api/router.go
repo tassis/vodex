@@ -11,11 +11,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/auth"
-	"yt-marker/internal/config"
-	"yt-marker/internal/domain"
-	"yt-marker/web"
+	"vodex/assets/locale"
+	"vodex/internal/auth"
+	"vodex/internal/config"
+	"vodex/internal/domain"
+	"vodex/web"
 )
 
 type handler struct {

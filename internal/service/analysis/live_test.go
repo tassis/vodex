@@ -3,8 +3,8 @@ package analysis
 import (
 	"testing"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/profile"
+	"vodex/internal/domain"
+	"vodex/internal/service/profile"
 )
 
 func TestLiveWindowContext(t *testing.T) {

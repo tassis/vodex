@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/provider"
 )
 
 type downloadFunc func(provider.SubtitleTrack) ([]string, error)

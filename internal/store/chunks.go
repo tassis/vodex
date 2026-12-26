@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
 )
 
 func (f Files) JobDir(id int64) string { return filepath.Join(string(f), "work", fmt.Sprint(id)) }

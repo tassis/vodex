@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"yt-marker/internal/auth"
+	"vodex/internal/auth"
 )
 
 func promptPassword(in io.Reader, out io.Writer) ([]byte, error) {

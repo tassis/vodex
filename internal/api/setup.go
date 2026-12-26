@@ -7,11 +7,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/auth"
-	"yt-marker/internal/config"
-	"yt-marker/internal/service/setup"
-	"yt-marker/web"
+	"vodex/assets/locale"
+	"vodex/internal/auth"
+	"vodex/internal/config"
+	"vodex/internal/service/setup"
+	"vodex/web"
 )
 
 // Setup deliberately mounts no workbench endpoints or OpenAPI routes.

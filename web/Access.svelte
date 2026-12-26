@@ -35,7 +35,7 @@
       await api("login", { password });
       password = "";
       const check = await fetch("/api/config", {
-        headers: { Accept: "application/json", "X-YT-Marker": "1" },
+        headers: { Accept: "application/json", "X-Vodex": "1" },
       });
       if (!check.ok) {
         throw new Error(
@@ -84,7 +84,7 @@
 </script>
 
 <svelte:head>
-  <title>{login ? "登入" : "首次設定"} · YT Marker</title>
+  <title>{login ? "登入" : "首次設定"} · vodex</title>
 </svelte:head>
 <main class="setup">
   <div class="card">
@@ -97,7 +97,7 @@
           stroke-width="2.6"
           stroke-linecap="round"
         />
-      </svg>YT Marker
+      </svg>vodex
     </div>
     {#if login}
       <h1>登入工作台</h1>

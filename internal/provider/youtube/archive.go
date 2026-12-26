@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/provider"
 )
 
 type track struct{ URL string }

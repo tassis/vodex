@@ -3,7 +3,7 @@ package domain
 import (
 	"errors"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 type JobRequest struct {

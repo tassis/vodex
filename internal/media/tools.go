@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 // Jobs and diagnostics must resolve the same executable in the service's PATH.

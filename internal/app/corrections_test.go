@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestCorrectionVersions(t *testing.T) {

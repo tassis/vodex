@@ -1,6 +1,6 @@
 package prompt
 
-import "yt-marker/assets/prompts"
+import "vodex/assets/prompts"
 
 var Scan = prompts.Text("scan")
 

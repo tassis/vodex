@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 var stamp = regexp.MustCompile(`(?m)^((?:\d+:)?\d\d:\d\d[.,]\d{3})\s+-->\s+((?:\d+:)?\d\d:\d\d[.,]\d{3}).*$`)

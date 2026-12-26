@@ -3,7 +3,7 @@ package domain
 import (
 	"strings"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 // Timeline is a durable view of partial work. Detailed text is paged separately

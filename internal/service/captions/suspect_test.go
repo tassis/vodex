@@ -3,7 +3,7 @@ package captions
 import (
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestSuspectTimings(t *testing.T) {

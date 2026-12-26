@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 // Exercise real HTTP handlers, queue claims, captions, analysis and rendering.
@@ -136,7 +136,7 @@ exit 1
 	call("POST", fmt.Sprintf("/api/jobs/%d/rejudge", finished.AnalysisID), `{"models":{"ai":false}}`, 200)
 	run(3)
 	html := call("GET", finished.HTMLURL, "", 200)
-	if !strings.Contains(html.Body.String(), "Host change") || !strings.Contains(html.Body.String(), "https://youtu.be/abcdefghijk") || !strings.HasPrefix(html.Header().Get("Content-Type"), "text/html") || !strings.Contains(html.Header().Get("Content-Disposition"), "yt-marker-A2.html") || !strings.Contains(html.Header().Get("Content-Security-Policy"), "sha256-") {
+	if !strings.Contains(html.Body.String(), "Host change") || !strings.Contains(html.Body.String(), "https://youtu.be/abcdefghijk") || !strings.HasPrefix(html.Header().Get("Content-Type"), "text/html") || !strings.Contains(html.Header().Get("Content-Disposition"), "vodex-A2.html") || !strings.Contains(html.Header().Get("Content-Security-Policy"), "sha256-") {
 		t.Fatalf("invalid download: %v %.200s", html.Header(), html.Body.String())
 	}
 	call("POST", "/api/jobs/2/delete", "{}", 200)

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
-	"yt-marker/internal/store"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/media"
+	"vodex/internal/store"
 )
 
 func (r Recognizer) CacheKey(endpoint string, duration float64) string {

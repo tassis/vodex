@@ -3,9 +3,9 @@ package chat
 import (
 	"testing"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/prompt"
-	"yt-marker/internal/testutil"
+	"vodex/internal/domain"
+	"vodex/internal/prompt"
+	"vodex/internal/testutil"
 )
 
 func must(t *testing.T, e error) {

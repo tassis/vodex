@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"yt-marker/internal/provider"
+	"vodex/internal/provider"
 )
 
 type retryState struct {

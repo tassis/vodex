@@ -1,6 +1,6 @@
 package app
 
-import "yt-marker/internal/service/transcription"
+import "vodex/internal/service/transcription"
 
 func (j *job) recognizer() transcription.Recognizer {
 	return transcription.Recognizer{

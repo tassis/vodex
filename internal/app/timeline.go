@@ -4,9 +4,9 @@ import (
 	"errors"
 	"math"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/store"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/store"
 )
 
 func (j *job) subtitlesView(cues []domain.Cue, source string) error {

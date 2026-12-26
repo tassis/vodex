@@ -8,11 +8,11 @@ import (
 	"errors"
 	"sync"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/store"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/service/captions"
+	"vodex/internal/store"
+	"vodex/internal/store/db"
 )
 
 type Catalog struct {

@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/testutil"
+	"vodex/internal/domain"
+	"vodex/internal/service/captions"
+	"vodex/internal/testutil"
 )
 
 func TestRulePreselectionKeepsOriginalEvidence(t *testing.T) {

@@ -5,8 +5,8 @@ cd "$(dirname "$0")"
 (cd web && npm ci && npm run build)
 export CGO_ENABLED=0
 go test ./...
-output="${1:-yt-marker}"
+output="${1:-vodex}"
 mkdir -p "$(dirname "$output")"
-go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$output.next" ./cmd/yt-marker
+go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$output.next" ./cmd/vodex
 mv -f "$output.next" "$output"
 sha256sum "$output"

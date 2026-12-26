@@ -3,7 +3,7 @@ package captions
 import (
 	"strings"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 // Whisper sometimes aligns almost an entire sentence to the last instant

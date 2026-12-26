@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/analysis"
-	"yt-marker/internal/store"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/service/analysis"
+	"vodex/internal/store"
+	"vodex/internal/store/db"
 )
 
 const currentEngine = 6

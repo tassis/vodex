@@ -3,7 +3,7 @@ package analysis
 import (
 	"sort"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 // The longest enabled rule governs the shared release time for all passes.

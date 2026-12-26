@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 type Finding struct {

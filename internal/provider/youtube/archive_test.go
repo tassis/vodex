@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"yt-marker/internal/provider"
+	"vodex/internal/provider"
 )
 
 func TestExcludeTranslatedTracks(t *testing.T) {

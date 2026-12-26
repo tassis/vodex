@@ -307,7 +307,7 @@ export function csv(id: number, rows: string[][]) {
   a.href = URL.createObjectURL(
     new Blob(["\uFEFF" + data], { type: "text/csv" }),
   );
-  a.download = "yt-marker-" + id + ".csv";
+  a.download = "vodex-" + id + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }

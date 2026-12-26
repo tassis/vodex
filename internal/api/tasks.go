@@ -10,9 +10,9 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/export"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/export"
 )
 
 type submitInput struct {
@@ -70,7 +70,7 @@ func taskError(err error) error {
 }
 
 func registerTasks(m chi.Router, s TaskService, authenticated bool) {
-	cfg := huma.DefaultConfig("YT Marker Tasks", "1.0.0")
+	cfg := huma.DefaultConfig("vodex Tasks", "1.0.0")
 	cfg.OpenAPIPath = "/api/openapi"
 	cfg.DocsPath = ""
 	cfg.SchemasPath = ""

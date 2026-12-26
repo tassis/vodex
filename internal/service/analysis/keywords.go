@@ -6,11 +6,11 @@ import (
 	"regexp"
 	"strings"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/prompt"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/store"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/prompt"
+	"vodex/internal/service/captions"
+	"vodex/internal/store"
 )
 
 var clip = regexp.MustCompile(locale.Patterns.Clip)

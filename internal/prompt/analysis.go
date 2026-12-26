@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"yt-marker/assets/locale"
-	"yt-marker/assets/prompts"
-	"yt-marker/internal/domain"
+	"vodex/assets/locale"
+	"vodex/assets/prompts"
+	"vodex/internal/domain"
 )
 
 var (

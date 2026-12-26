@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"yt-marker/assets/prompts"
-	"yt-marker/internal/domain"
+	"vodex/assets/prompts"
+	"vodex/internal/domain"
 )
 
 var (

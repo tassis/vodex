@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"yt-marker/internal/config"
-	"yt-marker/internal/server"
+	"vodex/internal/config"
+	"vodex/internal/server"
 )
 
 func (o *options) serveCommand() *cobra.Command {

@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestProtectedFactoryProfile(t *testing.T) {

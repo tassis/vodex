@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/media"
+	"vodex/internal/media"
 )
 
 func requireFFmpeg(t *testing.T) string {

@@ -3,10 +3,10 @@ package app
 import (
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/service/captions"
+	"vodex/internal/store/db"
 )
 
 func (j *job) liveInput() ([]domain.Cue, float64, error) {

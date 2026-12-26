@@ -6,9 +6,9 @@ import (
 	"regexp"
 	"sort"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/provider"
 )
 
 var chinese = regexp.MustCompile(`^(zh|cmn|yue)(-[a-zA-Z]+)*$`)

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/profile"
+	"vodex/internal/domain"
+	"vodex/internal/service/profile"
 )
 
 const sampleWorkflowSRT = "1\n00:00:01,000 --> 00:00:02,000\nSave this bit"

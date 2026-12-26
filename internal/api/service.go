@@ -4,9 +4,9 @@ package api
 import (
 	"context"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
-	"yt-marker/internal/provider"
+	"vodex/internal/domain"
+	"vodex/internal/media"
+	"vodex/internal/provider"
 )
 
 type Service interface {

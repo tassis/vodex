@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"errors"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/store/db"
 )
 
 func newVersion(ctx context.Context, q *db.Queries, producer int64, vid, title, mode string) (int64, error) {

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 func (c Config) HasProvider() bool {

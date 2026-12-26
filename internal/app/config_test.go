@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"yt-marker/internal/config"
+	"vodex/internal/config"
 )
 
 func TestServerOwnedConfig(t *testing.T) {

@@ -9,9 +9,9 @@ import (
 
 	silerovad "github.com/vithnilica/go-silerovad"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/provider"
 )
 
 // Byte offsets in 16 kHz mono signed 16-bit PCM. Never concatenate separated

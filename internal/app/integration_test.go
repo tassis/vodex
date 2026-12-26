@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"yt-marker/internal/api"
-	"yt-marker/internal/config"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
-	"yt-marker/internal/provider/omlx"
-	"yt-marker/internal/provider/youtube"
-	"yt-marker/internal/service/chat"
-	"yt-marker/internal/testutil"
+	"vodex/internal/api"
+	"vodex/internal/config"
+	"vodex/internal/domain"
+	"vodex/internal/media"
+	"vodex/internal/provider/omlx"
+	"vodex/internal/provider/youtube"
+	"vodex/internal/service/chat"
+	"vodex/internal/testutil"
 )
 
 func must(t *testing.T, e error) {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func (s *Catalog) Guide(ctx context.Context, id int64) (domain.Guide, error) {

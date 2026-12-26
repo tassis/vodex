@@ -7,7 +7,7 @@ import (
 	"math"
 	"strings"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func vttTime(ms int64) string {

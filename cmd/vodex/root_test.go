@@ -45,7 +45,7 @@ func TestCommandArgs(t *testing.T) {
 
 func TestConfigAndPasswordCommands(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("YT_DATA", filepath.Join(dir, "env"))
+	t.Setenv("VODEX_DATA", filepath.Join(dir, "env"))
 	if _, err := invoke("", "init-config"); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestConfigAndPasswordCommands(t *testing.T) {
 
 func TestCLIErrors(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "unused")
-	t.Setenv("YT_DATA", dir)
+	t.Setenv("VODEX_DATA", dir)
 	t.Setenv("PATH", t.TempDir())
 	for _, args := range [][]string{
 		{"set-password", "secret-value"},
@@ -127,5 +127,29 @@ func TestServeOverride(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "marker.sqlite")); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDataDirectoryCompatibility(t *testing.T) {
+	root := t.TempDir()
+	legacy := filepath.Join(root, "legacy")
+	current := filepath.Join(root, "current")
+	explicit := filepath.Join(root, "explicit")
+	t.Setenv("YT_DATA", legacy)
+	t.Setenv("VODEX_DATA", "")
+	for _, dir := range []string{legacy, current, explicit} {
+		args := []string{"init-config"}
+		switch dir {
+		case current:
+			t.Setenv("VODEX_DATA", current)
+		case explicit:
+			args = append(args, "--data", explicit)
+		}
+		if _, err := invoke("", args...); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "config.json")); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

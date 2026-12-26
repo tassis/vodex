@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"yt-marker/internal/config"
+	"vodex/internal/config"
 )
 
 func (o *options) initCommand() *cobra.Command {

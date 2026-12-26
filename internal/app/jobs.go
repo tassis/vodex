@@ -6,10 +6,10 @@ import (
 	"errors"
 	"os"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
-	"yt-marker/internal/service/captions"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/media"
+	"vodex/internal/service/captions"
 )
 
 func (s *Service) Enqueue(ctx context.Context, b domain.JobRequest) (int64, error) {

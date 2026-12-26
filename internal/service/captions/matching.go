@@ -7,7 +7,7 @@ import (
 
 	"github.com/longbridgeapp/opencc"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 // The converter and its dictionaries live in the binary. Only search keys

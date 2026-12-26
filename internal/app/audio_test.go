@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/provider"
+	"vodex/internal/domain"
+	"vodex/internal/provider"
 )
 
 func TestRecordingLifetime(t *testing.T) {

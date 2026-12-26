@@ -6,9 +6,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/prompt"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/prompt"
 )
 
 // Limit a copy edit to its own excerpt. IDs refer to the original cue slice

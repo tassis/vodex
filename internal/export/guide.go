@@ -11,10 +11,10 @@ import (
 	"slices"
 	"sort"
 
-	"yt-marker/assets"
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/media"
+	"vodex/assets"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/media"
 )
 
 var guidePage = template.Must(template.New("guide").Parse(assets.GuideHTML))
@@ -141,5 +141,5 @@ func RenderGuide(record domain.Guide, section, tag, filter string) (Document, er
 	if section != "" {
 		suffix = "-" + data.Sections[0].Key
 	}
-	return Document{Filename: fmt.Sprintf("yt-marker-A%d%s.html", data.ID, suffix), Policy: data.Policy + "; frame-ancestors 'none'", Body: b.Bytes()}, nil
+	return Document{Filename: fmt.Sprintf("vodex-A%d%s.html", data.ID, suffix), Policy: data.Policy + "; frame-ancestors 'none'", Body: b.Bytes()}, nil
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestVADSilentAndCancelled(t *testing.T) {

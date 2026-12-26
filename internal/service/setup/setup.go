@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/auth"
-	"yt-marker/internal/config"
+	"vodex/assets/locale"
+	"vodex/internal/auth"
+	"vodex/internal/config"
 )
 
 type Needs struct {

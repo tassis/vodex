@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 const passwordFile = "web-password.bcrypt"
@@ -80,7 +80,7 @@ func Load(dir string) (*Authenticator, error) {
 		return nil, err
 	}
 	if _, err = bcrypt.Cost(hash); err != nil {
-		return nil, errors.New("invalid password file, run yt-marker set-password to reset it")
+		return nil, errors.New("invalid password file, run vodex set-password to reset it")
 	}
 	return &Authenticator{hash: hash}, nil
 }

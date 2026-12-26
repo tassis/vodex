@@ -2,8 +2,8 @@
 package analysis
 
 import (
-	"yt-marker/internal/domain"
-	"yt-marker/internal/provider"
+	"vodex/internal/domain"
+	"vodex/internal/provider"
 )
 
 // Progress connects one analysis pass to the job scheduler. Judge may retry

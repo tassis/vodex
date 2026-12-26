@@ -3,13 +3,13 @@ package app
 import (
 	"time"
 
-	"yt-marker/internal/config"
-	"yt-marker/internal/provider"
-	"yt-marker/internal/service/chat"
-	"yt-marker/internal/service/library"
-	"yt-marker/internal/service/profile"
-	"yt-marker/internal/store"
-	"yt-marker/internal/store/db"
+	"vodex/internal/config"
+	"vodex/internal/provider"
+	"vodex/internal/service/chat"
+	"vodex/internal/service/library"
+	"vodex/internal/service/profile"
+	"vodex/internal/store"
+	"vodex/internal/store/db"
 )
 
 func Open(dir string, cfg config.Settings, backend provider.ModelProvider, videos provider.VideoSource) (*Service, error) {

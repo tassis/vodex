@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/provider"
 )
 
 // Client is shared by all jobs. The requested model belongs to each call.

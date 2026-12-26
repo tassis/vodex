@@ -6,9 +6,9 @@ import (
 	"os/exec"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/media"
-	"yt-marker/internal/provider"
+	"vodex/assets/locale"
+	"vodex/internal/media"
+	"vodex/internal/provider"
 )
 
 func (j *job) readStream(ctx context.Context, vid string, ready func() error, send func(audioPiece) error) error {

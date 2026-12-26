@@ -10,6 +10,9 @@ omlx.json
 *.netrc
 *.log
 web-password.bcrypt
+task-key.sha256
+.task-key-*
+vodex.key
 setup.token
 .setup-*
 .web-password-*
@@ -20,6 +23,8 @@ tasks.sqlite-*
 .lock
 
 # Go build, test and release outputs
+/vodex
+/vodex.next
 /yt-marker
 /yt-marker.next
 /release/

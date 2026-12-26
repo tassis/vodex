@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/testutil"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/testutil"
 )
 
 func TestProfilePrompts(t *testing.T) {

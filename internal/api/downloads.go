@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"net/http"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/export"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/export"
 )
 
 func (s *handler) guide(w http.ResponseWriter, r *http.Request) {
@@ -55,6 +55,6 @@ func (s *handler) captions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/vtt; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=yt-marker-%d.vtt", a))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=vodex-%d.vtt", a))
 	export.WriteVTT(w, cues)
 }

@@ -10,10 +10,10 @@ import (
 	"sort"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/provider"
-	"yt-marker/internal/service/analysis"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/provider"
+	"vodex/internal/service/analysis"
 )
 
 const liveGrace = 10 * time.Minute

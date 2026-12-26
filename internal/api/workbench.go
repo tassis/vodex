@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
 )
 
 func (h *handler) segment(r *http.Request) (any, error) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestGuideDownload(t *testing.T) {

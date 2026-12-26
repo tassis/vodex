@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/store"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/store"
+	"vodex/internal/store/db"
 )
 
 func (s *Service) RejudgeJob(ctx context.Context, jobID int64, models *domain.Selection) (int64, error) {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/config"
-	"yt-marker/internal/domain"
+	"vodex/internal/config"
+	"vodex/internal/domain"
 )
 
 type emptyTaskService struct{ Service }

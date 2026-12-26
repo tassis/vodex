@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"yt-marker/internal/media"
+	"vodex/internal/media"
 )
 
 func checkCommand() *cobra.Command {

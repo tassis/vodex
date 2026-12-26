@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 // Only the provider constructor needs the secret. Application and API

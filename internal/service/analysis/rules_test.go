@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/service/profile"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/service/captions"
+	"vodex/internal/service/profile"
 )
 
 func must(t *testing.T, e error) {

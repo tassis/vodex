@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/store"
+	"vodex/internal/domain"
+	"vodex/internal/store"
 )
 
 func TestFreshStoreIgnoresLegacyData(t *testing.T) {

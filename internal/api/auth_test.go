@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"yt-marker/internal/auth"
-	"yt-marker/internal/config"
+	"vodex/internal/auth"
+	"vodex/internal/config"
 )
 
 // Only the API middleware and config endpoint are exercised.

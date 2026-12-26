@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/store/db"
 )
 
 func progressView(p db.JobProgress) (domain.Timeline, error) {

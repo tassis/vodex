@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/profile"
+	"vodex/internal/domain"
+	"vodex/internal/service/profile"
 )
 
 // Opt-in qwen4 evaluation. Use the same two prompts as the standard preset.
@@ -21,7 +21,7 @@ var semanticCaptions string
 var intentCaptions string
 
 func TestSemanticExtractionQwen4(t *testing.T) {
-	dir := os.Getenv("YT_MARKER_OMLX_TEST_DIR")
+	dir := os.Getenv("VODEX_OMLX_TEST_DIR")
 	if dir == "" {
 		t.Skip("requires an idle oMLX server")
 	}
@@ -75,7 +75,7 @@ func TestIntentOnly(t *testing.T) {
 	if !p.Commands || !p.Full || p.Rules[0].Prompt != "" {
 		t.Fatal("name-only rule should scan every block")
 	}
-	if dir := os.Getenv("YT_MARKER_OMLX_TEST_DIR"); dir != "" {
+	if dir := os.Getenv("VODEX_OMLX_TEST_DIR"); dir != "" {
 		s, e := open(t.TempDir())
 		must(t, e)
 		defer s.db.Close()

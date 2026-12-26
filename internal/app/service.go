@@ -9,15 +9,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/config"
-	"yt-marker/internal/media"
-	"yt-marker/internal/provider"
-	"yt-marker/internal/service/chat"
-	"yt-marker/internal/service/library"
-	"yt-marker/internal/service/profile"
-	"yt-marker/internal/store"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/config"
+	"vodex/internal/media"
+	"vodex/internal/provider"
+	"vodex/internal/service/chat"
+	"vodex/internal/service/library"
+	"vodex/internal/service/profile"
+	"vodex/internal/store"
+	"vodex/internal/store/db"
 )
 
 // Service coordinates the local queue, storage and background workers.

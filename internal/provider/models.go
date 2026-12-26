@@ -5,7 +5,7 @@ import (
 	"context"
 	"errors"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 type Model struct {

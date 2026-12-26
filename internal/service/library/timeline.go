@@ -5,10 +5,10 @@ import (
 	"database/sql"
 	"errors"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/captions"
-	"yt-marker/internal/store"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/service/captions"
+	"vodex/internal/store"
 )
 
 func (s *Catalog) Timeline(ctx context.Context, id int64) (domain.Timeline, error) {

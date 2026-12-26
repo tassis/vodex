@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"yt-marker/internal/provider"
+	"vodex/internal/provider"
 )
 
 type liveFormat struct {

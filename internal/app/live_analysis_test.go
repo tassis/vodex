@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/service/analysis"
-	"yt-marker/internal/service/profile"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/service/analysis"
+	"vodex/internal/service/profile"
 )
 
 func TestLiveIncrementalResumeAndTail(t *testing.T) {

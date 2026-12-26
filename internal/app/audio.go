@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"syscall"
 
-	"yt-marker/assets/locale"
-	"yt-marker/internal/domain"
-	"yt-marker/internal/store/db"
+	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/store/db"
 )
 
 func (s *Service) audioPath(id int64) string {

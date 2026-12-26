@@ -3,7 +3,7 @@ package captions
 import (
 	"testing"
 
-	"yt-marker/internal/testutil"
+	"vodex/internal/testutil"
 )
 
 func TestSearchKeys(t *testing.T) {

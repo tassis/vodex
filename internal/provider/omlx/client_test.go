@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync"
 
-	"yt-marker/internal/provider"
+	"vodex/internal/provider"
 
 	"testing"
 
-	"yt-marker/internal/domain"
+	"vodex/internal/domain"
 )
 
 func TestWhisperWindowEnd(t *testing.T) {

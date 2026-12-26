@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"yt-marker/assets/locale"
+	"vodex/assets/locale"
 )
 
 type SubtitleTrack struct {

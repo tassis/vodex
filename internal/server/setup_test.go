@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"yt-marker/internal/auth"
-	"yt-marker/internal/config"
-	"yt-marker/internal/service/setup"
+	"vodex/internal/auth"
+	"vodex/internal/config"
+	"vodex/internal/service/setup"
 )
 
 func TestFirstRun(t *testing.T) {
