@@ -13,12 +13,15 @@ import (
 	"vodex/internal/domain"
 	"vodex/internal/service/analysis"
 	"vodex/internal/service/captions"
+	"vodex/internal/service/sound"
 	"vodex/internal/store"
 	"vodex/internal/store/db"
 )
 
 type job struct {
-	decoder string
+	decoder      string
+	detectSounds bool
+	track        *domain.AudioTrack
 
 	*Service
 	ctx             context.Context
@@ -111,6 +114,7 @@ func (j *job) process() error {
 	j.cfg.AI = models.AI
 	j.cfg.ASR = models.ASR
 	j.cfg.DisableVAD = !models.VAD
+	j.detectSounds = models.DetectSounds
 	j.cfg.LLM = models.LLM
 	models.Defaults()
 	if j.mode == "rejudge" && models.LiveMinutes > 0 {
@@ -120,7 +124,7 @@ func (j *job) process() error {
 	if e != nil {
 		return e
 	}
-	if len(cues) == 0 {
+	if len(cues) == 0 && !j.hasSounds() {
 		return errors.New(locale.Job.MissingTranscript)
 	}
 	if j.only {
@@ -153,6 +157,9 @@ func (j *job) analysisRun(models domain.Selection) *analysis.Run {
 }
 
 func (j *job) runProfile(c []domain.Cue, models domain.Selection, through float64) error {
+	if j.hasSounds() {
+		c = sound.Annotate(c, j.track.Events)
+	}
 	old, err := j.Timeline(j.ctx, j.id)
 	if err != nil {
 		return err

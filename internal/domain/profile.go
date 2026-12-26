@@ -11,20 +11,21 @@ import (
 
 // A task pins model IDs, never the API credential.
 type Selection struct {
-	LiveMinutes int      `json:"liveMinutes,omitempty"`
-	VAD         bool     `json:"vad,omitempty"`
-	EditedFrom  int64    `json:"editedFrom,omitempty"`
-	ChatModel   string   `json:"chatModel,omitempty"`
-	Profile     *Profile `json:"profile,omitempty"`
-	Workflow    bool     `json:"workflow,omitempty"`
-	Version     int64    `json:"-"`
-	Request     string   `json:"request,omitempty"`
-	Engine      int      `json:"engine,omitempty"`
-	KeepAudio   bool     `json:"keepAudio,omitempty"`
-	Recording   int64    `json:"recording,omitempty"`
-	Discover    bool     `json:"discover,omitempty"`
-	Before      int      `json:"before,omitempty"`
-	After       int      `json:"after,omitempty"`
+	DetectSounds bool     `json:"detectSounds,omitempty"`
+	LiveMinutes  int      `json:"liveMinutes,omitempty"`
+	VAD          bool     `json:"vad,omitempty"`
+	EditedFrom   int64    `json:"editedFrom,omitempty"`
+	ChatModel    string   `json:"chatModel,omitempty"`
+	Profile      *Profile `json:"profile,omitempty"`
+	Workflow     bool     `json:"workflow,omitempty"`
+	Version      int64    `json:"-"`
+	Request      string   `json:"request,omitempty"`
+	Engine       int      `json:"engine,omitempty"`
+	KeepAudio    bool     `json:"keepAudio,omitempty"`
+	Recording    int64    `json:"recording,omitempty"`
+	Discover     bool     `json:"discover,omitempty"`
+	Before       int      `json:"before,omitempty"`
+	After        int      `json:"after,omitempty"`
 
 	Only bool   `json:"only,omitempty"`
 	ASR  string `json:"asr"`

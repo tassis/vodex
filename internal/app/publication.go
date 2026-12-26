@@ -33,7 +33,7 @@ func (s *Service) RejudgeAsset(ctx context.Context, id int64, models *domain.Sel
 
 // Publish the file first. Jobs can only see a complete asset after commit.
 func (j *job) publish(cues []domain.Cue, source string) error {
-	if len(cues) == 0 {
+	if len(cues) == 0 && !j.hasSounds() {
 		return errors.New(locale.Job.EmptyTranscript)
 	}
 	if j.view.Total == 0 {
@@ -44,9 +44,18 @@ func (j *job) publish(cues []domain.Cue, source string) error {
 	if j.only {
 		j.view.Markers = []domain.Marker{}
 	}
-	fingerprint := store.Signature([]any{j.vid, cues})
+	identity := []any{j.vid, cues}
+	if j.track != nil {
+		identity = append(identity, j.track)
+	}
+	fingerprint := store.Signature(identity)
 	j.assetsMu.Lock()
 	defer j.assetsMu.Unlock()
+	if j.track != nil {
+		if err := j.files.PublishSounds(fingerprint, j.track); err != nil {
+			return err
+		}
+	}
 	if err := j.files.Publish(fingerprint, cues); err != nil {
 		return err
 	}
@@ -106,6 +115,10 @@ func (j *job) loadTranscript() ([]domain.Cue, string, error) {
 		return nil, "", err
 	}
 	cues, err := j.files.Read(row.Fingerprint)
+	if err != nil {
+		return nil, "", err
+	}
+	j.track, err = j.files.Sounds(row.Fingerprint)
 	if err != nil {
 		return nil, "", err
 	}

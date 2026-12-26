@@ -259,7 +259,7 @@ func TestTaskModels(t *testing.T) {
 	must(t, e)
 	var saved []struct{ Models domain.Selection }
 	must(t, json.Unmarshal(data, &saved))
-	if len(saved) != 2 || saved[0].Models != (domain.Selection{Engine: currentEngine, LLM: "inkling", AI: true, Before: 3, After: 2}) || saved[1].Models != (domain.Selection{VAD: true, Engine: currentEngine, ASR: "whisper", LLM: "qwen4", AI: true, Before: 3, After: 2}) {
+	if len(saved) != 2 || saved[0].Models != (domain.Selection{Engine: currentEngine, LLM: "inkling", AI: true, Before: 3, After: 2}) || saved[1].Models != (domain.Selection{DetectSounds: true, VAD: true, Engine: currentEngine, ASR: "whisper", LLM: "qwen4", AI: true, Before: 3, After: 2}) {
 		t.Fatal(string(data))
 	}
 }

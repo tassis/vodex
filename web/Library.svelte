@@ -28,9 +28,25 @@
   } = $props();
   let related = $derived(jobs.filter((j) => j.version === asset.version));
   let err = $state("");
-  let lines = $state.raw<{ start: number; text: string; suspect?: boolean }[]>(
-      [],
-    ),
+  const sounds: Record<string, string> = {
+    laughter: "笑聲",
+    scream: "尖叫",
+    cry: "哭聲",
+    applause: "掌聲",
+    gasp: "驚呼",
+    shout: "喊叫",
+  };
+  type Line = {
+    start: number;
+    text: string;
+    suspect?: boolean;
+    sound?: string;
+  };
+  type AudioTrack = { events: { kind: string; start: number; end: number }[] };
+  let filter = $state("all");
+  let soundError = $state("");
+  let track = $state.raw<AudioTrack | null>(null);
+  let lines = $state.raw<Line[]>([]),
     query = $state(""),
     page = $state(0);
   let loading = $state(false),
@@ -39,7 +55,20 @@
   let term = $derived(query.trim().toLowerCase());
   let suspectCount = $derived(lines.filter((l) => l.suspect).length);
   let hideSuspect = $state(false);
-  let visible = $derived(hideSuspect ? lines.filter((l) => !l.suspect) : lines);
+  let visible = $derived(
+    lines.filter((line) => {
+      if (hideSuspect && line.suspect) return false;
+      if (filter === "speech") return !line.sound;
+      if (filter === "sounds") return !!line.sound;
+      return filter === "all" || filter === line.sound;
+    }),
+  );
+  let counts = $derived.by(() => {
+    const result: Record<string, number> = {};
+    for (const e of track?.events ?? [])
+      result[e.kind] = (result[e.kind] ?? 0) + 1;
+    return result;
+  });
   let matches = $derived(
     term ? visible.filter((l) => l.text.toLowerCase().includes(term)) : visible,
   );
@@ -57,9 +86,33 @@
     const id = assetId;
     let active = true;
     loading = true;
-    api<typeof lines>("transcripts/" + id + "/lines")
-      .then((v) => {
+    soundError = readError = "";
+    const base = "transcripts/" + id;
+    Promise.all([
+      api<Line[]>(base + "/lines"),
+      api<AudioTrack | null>(base + "/audio-events").catch(() => {
+        if (active) soundError = "無法讀取聲音線索，仍可查看逐字稿。";
+        return null;
+      }),
+    ])
+      .then(([v, audio]) => {
         if (!active) return;
+        track = audio;
+        for (const e of audio?.events ?? []) {
+          v.push({
+            start: e.start,
+            sound: e.kind,
+            text:
+              (sounds[e.kind] ?? e.kind) +
+              " · 約 " +
+              (e.end - e.start).toFixed(1) +
+              " 秒",
+          });
+        }
+        if (audio?.events.length) v.sort((a, b) => a.start - b.start);
+        filter = "all";
+        query = "";
+        page = 0;
         lines = v;
         hideSuspect = false;
         const pos = Number(location.hash.split("/")[2]);
@@ -197,6 +250,34 @@
         {readError}
       </p>
     {:else}
+      {#if soundError}<p role="alert">{soundError}</p>{/if}
+      {#if track}
+        <div class="sound-tools">
+          {#if track.events.length}
+            <div class="row">
+              <strong>聲音線索 · {track.events.length} 筆</strong>
+              <select
+                aria-label="篩選聲音線索"
+                bind:value={filter}
+                onchange={() => jump(0)}
+              >
+                <option value="all">逐字稿與聲音</option>
+                <option value="speech">只看逐字稿</option>
+                <option value="sounds">所有聲音線索</option>
+                {#each Object.entries(counts) as [kind, count]}
+                  <option value={kind}>{sounds[kind] ?? kind} · {count}</option>
+                {/each}
+              </select>
+            </div>
+            <small>
+              聲音可能來自來賓或遊戲。新分析會參考這些線索，下載的 VTT
+              只含原稿。
+            </small>
+          {:else}
+            <small>已檢查音訊，沒有偵測到明顯的聲音反應。</small>
+          {/if}
+        </div>
+      {/if}
       {#if suspectCount}
         <div class="notice">
           <label>
@@ -218,7 +299,8 @@
           {matches.length ? page * size + 1 : 0} – {Math.min(
             matches.length,
             (page + 1) * size,
-          )} / {matches.length} 句
+          )} / {matches.length}
+          {track?.events.length ? "筆" : "句"}
         </small>
         <div class="actions">
           <button disabled={!page} onclick={() => jump(page - 1)}>
@@ -242,19 +324,40 @@
                 {clock(line.start)}
               </a>{:else}<span>{clock(line.start)}</span>{/if}
             <p>
+              {#if line.sound}<span class="tag" data-color="blue">
+                  疑似聲音
+                </span>
+              {/if}
               {#if line.suspect}<span class="tag" data-color="orange">
                   疑似轉錄幻覺
                 </span>
               {/if}{line.text}
             </p>
           </div>
-        {:else}<p>找不到相符的逐字稿</p>{/each}
+        {:else}<p>找不到相符的紀錄</p>{/each}
       </div>
     {/if}
   </div>
 </section>
 
 <style>
+  .sound-tools {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f2f5ff;
+    color: #334783;
+    font-size: 14px;
+  }
+  .sound-tools select {
+    width: auto;
+    max-width: 100%;
+  }
+  .sound-tools small {
+    display: block;
+    margin: 4px 0;
+    color: inherit;
+  }
   .notice {
     padding: 10px 12px;
     border-radius: 8px;

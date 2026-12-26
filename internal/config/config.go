@@ -19,24 +19,26 @@ type Config struct {
 }
 
 type Settings struct {
-	FFmpegPath   string   `json:"ffmpegPath"`
-	NodePath     string   `json:"nodePath"`
-	Listen       string   `json:"listen"`
-	AllowedHosts []string `json:"allowedHosts"`
-	DisableVAD   bool     `json:"disableVAD"`
-	RetainAudio  int      `json:"retainAudio"`
-	Base         string   `json:"endpoint"`
-	ASR          string   `json:"asr"`
-	LLM          string   `json:"llm"`
-	Terms        string   `json:"terms,omitempty"`
-	AI           bool     `json:"ai,omitempty"`
+	FFmpegPath         string   `json:"ffmpegPath"`
+	NodePath           string   `json:"nodePath"`
+	Listen             string   `json:"listen"`
+	AllowedHosts       []string `json:"allowedHosts"`
+	DisableAudioEvents bool     `json:"disableAudioEvents"`
+	DisableVAD         bool     `json:"disableVAD"`
+	RetainAudio        int      `json:"retainAudio"`
+	Base               string   `json:"endpoint"`
+	ASR                string   `json:"asr"`
+	LLM                string   `json:"llm"`
+	Terms              string   `json:"terms,omitempty"`
+	AI                 bool     `json:"ai,omitempty"`
 }
 
 // Only explicitly selected fields are visible to the workbench.
 func (c Settings) Public() map[string]any {
 	return map[string]any{
-		"configured": c.Base != "",
-		"asr":        c.ASR, "llm": c.LLM, "retainAudio": c.RetainAudio,
+		"configured":  c.Base != "",
+		"audioEvents": !c.DisableAudioEvents,
+		"asr":         c.ASR, "llm": c.LLM, "retainAudio": c.RetainAudio,
 	}
 }
 

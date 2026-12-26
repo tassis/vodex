@@ -52,6 +52,7 @@ func New(s Service, cfg config.Settings, credentials *auth.Authenticator) http.H
 	m.Get("/api/audio", read(s.AudioLibrary))
 	m.Post("/api/audio/{id}/{action}", respond(h.audio))
 	m.Get("/api/transcripts", read(s.Transcripts))
+	m.Get("/api/transcripts/{id}/audio-events", byID("id", s.AudioEvents))
 	m.Get("/api/transcripts/{id}/lines", byID("id", s.TranscriptLines))
 	m.Get("/api/transcripts/{id}/captions.vtt", h.captions)
 	m.Post("/api/transcripts/{asset}/judge", rejudge("asset", s.RejudgeAsset))

@@ -798,6 +798,13 @@
                 </select>
               </label>
             </div>
+            {#if cfg?.audioEvents && !files?.length}
+              <small>
+                {mode === "audio"
+                  ? "會同步偵測笑聲、尖叫等聲音線索。"
+                  : "使用現成字幕時沒有聲音線索。想找笑聲或尖叫，請選語音轉錄。"}
+              </small>
+            {/if}
             {#if mode !== "subs" && !files?.length}
               <label class="toggle retain">
                 <input

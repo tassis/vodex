@@ -8,5 +8,6 @@
   "asr": "whisper-large-v3-turbo-asr-fp16",
   "llm": "qwen4",
   "disableVAD": false,
+  "disableAudioEvents": false,
   "retainAudio": 1
 }

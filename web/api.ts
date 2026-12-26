@@ -2,6 +2,7 @@ import { downloadInfo } from "./workProgress";
 
 export type Config = {
   configured: boolean;
+  audioEvents: boolean;
   retainAudio: number;
   asr: string;
   llm: string;

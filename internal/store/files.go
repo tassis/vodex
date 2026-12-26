@@ -58,10 +58,12 @@ func (f Files) Delete(id string) error {
 	if err != nil {
 		return err
 	}
-	if err = os.Remove(path); errors.Is(err, os.ErrNotExist) {
-		return nil
+	for _, name := range []string{path, filepath.Join(string(f), "audio-events", id+".json.gz")} {
+		if err = os.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
 	}
-	return err
+	return nil
 }
 
 // Checkpoints exist only for unfinished work. Callers supply internal unit

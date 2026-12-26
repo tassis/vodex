@@ -15,6 +15,7 @@ type SpeechChunk struct {
 	Identity string
 	Elapsed  float64
 	Cues     []domain.Cue
+	Events   []domain.AudioEvent
 }
 
 func ChunkName(i int) string { return fmt.Sprintf("asr-%06d", i) }

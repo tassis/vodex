@@ -43,6 +43,7 @@ type LibraryService interface {
 	PinAudio(ctx context.Context, id int64, pinned bool) (bool, error)
 	TranscribeAudio(ctx context.Context, id int64, asr, request string) (int64, error)
 	Transcript(ctx context.Context, id int64) ([]domain.Cue, error)
+	AudioEvents(ctx context.Context, id int64) (*domain.AudioTrack, error)
 	TranscriptLines(ctx context.Context, id int64) ([]domain.TranscriptLine, error)
 	Transcripts(ctx context.Context) ([]domain.Asset, error)
 	DeleteTranscript(ctx context.Context, id int64) (bool, error)

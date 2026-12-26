@@ -24,6 +24,9 @@ func (j *job) liveInput() ([]domain.Cue, float64, error) {
 		return nil, 0, nil
 	}
 	j.view.Duration = src.Duration
+	if err = j.loadLiveSounds(src.Producer, int(src.Chunks)); err != nil {
+		return nil, 0, err
+	}
 	c, err := j.files.LiveCues(src.Producer, int(src.Chunks))
 	return c, src.Through, err
 }
@@ -33,7 +36,7 @@ func (j *job) analyzeLive(models domain.Selection) error {
 	if err != nil {
 		return err
 	}
-	if len(c) == 0 {
+	if len(c) == 0 && !j.hasSounds() {
 		return j.waitForLive()
 	}
 	if err = j.subtitlesView(c, locale.Live.TimeOrigin); err != nil {

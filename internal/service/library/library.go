@@ -36,6 +36,16 @@ func (s *Catalog) Transcript(ctx context.Context, id int64) ([]domain.Cue, error
 	return s.files.Read(fingerprint)
 }
 
+func (s *Catalog) AudioEvents(ctx context.Context, id int64) (*domain.AudioTrack, error) {
+	s.assetsMu.RLock()
+	defer s.assetsMu.RUnlock()
+	var fingerprint string
+	if err := s.db.QueryRowContext(ctx, "SELECT fingerprint FROM transcripts WHERE id=?", id).Scan(&fingerprint); err != nil {
+		return nil, err
+	}
+	return s.files.Sounds(fingerprint)
+}
+
 func (s *Catalog) TranscriptLines(ctx context.Context, id int64) ([]domain.TranscriptLine, error) {
 	cues, err := s.Transcript(ctx, id)
 	if err != nil {

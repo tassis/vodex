@@ -14,6 +14,7 @@ import (
 	"vodex/internal/domain"
 	"vodex/internal/provider"
 	"vodex/internal/service/analysis"
+	"vodex/internal/service/sound"
 )
 
 const liveGrace = 10 * time.Minute
@@ -247,6 +248,7 @@ func (j *job) processLive(read streamReader) error {
 	}
 	j.cfg.ASR = models.ASR
 	j.cfg.DisableVAD = !models.VAD
+	j.detectSounds = models.DetectSounds
 	var err error
 	j.view, err = j.Timeline(j.ctx, j.id)
 	if err != nil {
@@ -257,6 +259,9 @@ func (j *job) processLive(read streamReader) error {
 	}
 	cues, err := j.files.LiveCues(j.id, j.view.LiveChunks)
 	if err != nil {
+		return err
+	}
+	if err = j.loadLiveSounds(j.id, j.view.LiveChunks); err != nil {
 		return err
 	}
 	if j.view.LastAudio > 0 {
@@ -304,7 +309,7 @@ func (j *job) processLive(read streamReader) error {
 	if err := <-result; err != nil {
 		return err
 	}
-	if len(cues) == 0 {
+	if len(cues) == 0 && !j.hasSounds() {
 		_, err := j.db.ExecContext(j.ctx, `UPDATE jobs SET state='cancelled',stage=?
 		 WHERE id=? OR (state='waiting' AND id IN (SELECT job FROM analyses a JOIN transcript_versions v ON a.version=v.id WHERE v.producer=?))`, locale.Live.NoSpeech, j.id, j.id)
 		return err
@@ -321,7 +326,7 @@ func (j *job) processLive(read streamReader) error {
 
 func (j *job) transcribePiece(cues []domain.Cue, p audioPiece, models domain.Selection) ([]domain.Cue, error) {
 	seconds := float64(len(p.pcm)) / 32000
-	rows, err := j.recognizer().PCM(j.ctx, p.pcm, fmt.Sprintf(locale.Live.Chunk, j.view.LiveChunks+1), true)
+	rows, events, err := j.recognizer().Recognize(j.ctx, p.pcm, p.pcm, fmt.Sprintf(locale.Live.Chunk, j.view.LiveChunks+1), true)
 	if err != nil {
 		return nil, fmt.Errorf(locale.Live.TranscriptionFailed, err)
 	}
@@ -349,6 +354,13 @@ func (j *job) transcribePiece(cues []domain.Cue, p audioPiece, models domain.Sel
 		cues = append(cues, q)
 	}
 	sort.SliceStable(cues[start:], func(a, b int) bool { return cues[start+a].Start < cues[start+b].Start })
+	if j.track != nil {
+		sound.Offset(events, offset)
+		if err = j.files.SaveLiveSounds(j.id, j.view.LiveChunks, events); err != nil {
+			return nil, err
+		}
+		j.track.Events = sound.Append(j.track.Events, events)
+	}
 	if err = j.files.SaveLive(j.id, j.view.LiveChunks, cues[start:]); err != nil {
 		return nil, err
 	}
@@ -358,7 +370,7 @@ func (j *job) transcribePiece(cues []domain.Cue, p audioPiece, models domain.Sel
 	j.view.Total = int(math.Ceil(j.view.Duration / 300))
 	j.view.Ready = j.view.Total
 	j.view.Lines = len(cues)
-	if models.LiveMinutes > 0 && len(cues) > 0 {
+	if models.LiveMinutes > 0 && (len(cues) > 0 || j.hasSounds()) {
 		j.view.LiveThrough = analysis.LiveBoundary(j.view, models.LiveMinutes, models.After, cues)
 	}
 	err = j.SaveProgress()

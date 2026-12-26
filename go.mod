@@ -12,6 +12,7 @@ require (
 	github.com/vithnilica/go-silerovad v0.0.0-20261009220311-dc87378735b7
 	golang.org/x/crypto v0.59.0
 	golang.org/x/term v0.48.0
+	gonum.org/v1/gonum v0.17.0
 	modernc.org/sqlite v1.64.0
 )
 

@@ -12,6 +12,7 @@ import (
 	"vodex/assets/locale"
 	"vodex/internal/domain"
 	"vodex/internal/provider"
+	"vodex/internal/service/sound"
 )
 
 // Byte offsets in 16 kHz mono signed 16-bit PCM. Never concatenate separated
@@ -92,10 +93,11 @@ func TranscribeSpans(pcm []byte, spans []Span, request func(int, []byte) ([]doma
 // Recognizer decodes audio using the model selected for this transcript.
 // Attempt schedules one request, including any retries, on the ASR lane.
 type Recognizer struct {
-	Backend    provider.Transcriber
-	Model      string
-	DisableVAD bool
-	Attempt    func(step string, request func() error) error
+	Backend      provider.Transcriber
+	Model        string
+	DisableVAD   bool
+	DetectSounds bool
+	Attempt      func(step string, request func() error) error
 }
 
 func (r Recognizer) PCM(ctx context.Context, pcm []byte, step string, live bool) ([]domain.Cue, error) {
@@ -144,4 +146,31 @@ func WAV(pcm []byte) []byte {
 	put(40, len(pcm))
 	copy(h[44:], pcm)
 	return h
+}
+
+// Recognize runs the acoustic classifier on the original PCM independently
+// of speech segmentation. Archive overlap belongs only to ASR.
+func (r Recognizer) Recognize(ctx context.Context, pcm, core []byte, step string, live bool) ([]domain.Cue, []domain.AudioEvent, error) {
+	if !r.DetectSounds {
+		rows, err := r.PCM(ctx, pcm, step, live)
+		return rows, nil, err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var events []domain.AudioEvent
+	var detectErr error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		events, detectErr = sound.Detect(ctx, core)
+	}()
+	rows, err := r.PCM(ctx, pcm, step, live)
+	if err != nil {
+		cancel()
+	}
+	<-done
+	if err != nil {
+		return nil, nil, err
+	}
+	return rows, events, detectErr
 }

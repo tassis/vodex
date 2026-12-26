@@ -61,7 +61,7 @@ func TestServerOwnedConfig(t *testing.T) {
 	}
 	var visible map[string]any
 	must(t, json.Unmarshal([]byte(call("GET", "config", 200)), &visible))
-	if len(visible) != 4 || visible["configured"] != true || visible["asr"] != "speech-test" || visible["llm"] != "llm-test" || visible["retainAudio"] != float64(2) {
+	if len(visible) != 5 || visible["audioEvents"] != true || visible["configured"] != true || visible["asr"] != "speech-test" || visible["llm"] != "llm-test" || visible["retainAudio"] != float64(2) {
 		t.Fatal("unexpected public config")
 	}
 	// An edit only takes effect on the next server start.

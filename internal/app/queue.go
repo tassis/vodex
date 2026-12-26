@@ -77,6 +77,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 	if !models.AI {
 		models.Profile = nil
 	}
+	models.DetectSounds = models.ASR != "" && !s.cfg.DisableAudioEvents
 	models.VAD = models.ASR != "" && !s.cfg.DisableVAD
 	models.Engine = currentEngine
 	if models.Profile != nil {
@@ -97,7 +98,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 	}
 	producer.Request = ""
 	if split {
-		producer = domain.Selection{VAD: models.VAD, Workflow: true, Only: true, ASR: models.ASR, KeepAudio: models.KeepAudio, Recording: models.Recording}
+		producer = domain.Selection{DetectSounds: models.DetectSounds, VAD: models.VAD, Workflow: true, Only: true, ASR: models.ASR, KeepAudio: models.KeepAudio, Recording: models.Recording}
 	}
 	if models.LiveMinutes > 0 {
 		producer.LiveMinutes = models.LiveMinutes

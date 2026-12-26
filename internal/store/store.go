@@ -30,7 +30,7 @@ func Open(dir string) (*sql.DB, error) {
 	if err != nil && !fresh {
 		return nil, err
 	}
-	for _, name := range []string{"work", "recordings", "transcripts"} {
+	for _, name := range []string{"work", "recordings", "transcripts", "audio-events"} {
 		if fresh {
 			entries, err := os.ReadDir(filepath.Join(dir, name))
 			if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -110,8 +110,15 @@ func recoverFiles(ctx context.Context, dir string, q *db.Queries) error {
 			}
 		}
 	}
-	folder := filepath.Join(dir, "transcripts")
-	entries, err = os.ReadDir(folder)
+	for _, folder := range []string{"transcripts", "audio-events"} {
+		if err := recoverAssets(ctx, filepath.Join(dir, folder), q); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func recoverAssets(ctx context.Context, folder string, q *db.Queries) error {
+	entries, err := os.ReadDir(folder)
 	if err != nil {
 		return err
 	}

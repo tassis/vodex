@@ -12,6 +12,7 @@ import (
 	"vodex/internal/domain"
 	"vodex/internal/service/analysis"
 	"vodex/internal/service/captions"
+	"vodex/internal/service/sound"
 	"vodex/internal/store"
 )
 
@@ -147,6 +148,9 @@ func (j *job) chunks(audio string, duration float64) ([]domain.Cue, string, erro
 	var out []domain.Cue
 	total := int(math.Ceil(duration / 300))
 	recognizer := j.recognizer()
+	if j.detectSounds {
+		j.track = &domain.AudioTrack{Model: sound.Model, Events: []domain.AudioEvent{}}
+	}
 	identity := recognizer.CacheKey(j.cfg.Base, duration)
 	j.view = domain.Timeline{Source: fmt.Sprintf(locale.Job.SpeechSource, j.backend.Name()), Duration: duration, Total: total, AI: j.cfg.AI, Markers: []domain.Marker{}}
 	var partial []analysis.Match
@@ -176,14 +180,17 @@ func (j *job) chunks(audio string, duration float64) ([]domain.Cue, string, erro
 				return nil, "", e
 			}
 			started := time.Now()
-			part, e = recognizer.ArchiveChunk(j.ctx, ff, audio, i)
+			part, cached.Events, e = recognizer.ArchiveChunk(j.ctx, ff, audio, i)
 			elapsed = time.Since(started).Seconds()
 			if e != nil {
 				return nil, "", e
 			}
-			if e = store.Save(j.files.JobDir(j.id), key, store.SpeechChunk{Identity: identity, Elapsed: elapsed, Cues: part}); e != nil {
+			if e = store.Save(j.files.JobDir(j.id), key, store.SpeechChunk{Identity: identity, Elapsed: elapsed, Cues: part, Events: cached.Events}); e != nil {
 				return nil, "", e
 			}
+		}
+		if j.track != nil {
+			j.track.Events = sound.Append(j.track.Events, cached.Events)
 		}
 		j.view.Measure(i, elapsed)
 		out = append(out, part...)
@@ -198,7 +205,7 @@ func (j *job) chunks(audio string, duration float64) ([]domain.Cue, string, erro
 			return nil, "", e
 		}
 	}
-	if len(out) == 0 && !j.cfg.DisableVAD {
+	if len(out) == 0 && !j.cfg.DisableVAD && !j.hasSounds() {
 		return nil, "", errors.New(locale.Job.NoSpeech)
 	}
 	return out, j.cfg.ASR, nil

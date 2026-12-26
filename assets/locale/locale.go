@@ -190,27 +190,28 @@ var Live struct {
 }
 
 var Media struct {
-	InvalidToolPath   string
-	UpdaterBusy       string
-	UpdaterFailed     string
-	DownloaderMissing string
-	Node              string
-	MissingTool       string
-	UpdateDownloader  string
-	CheckFailed       string
-	CheckTimedOut     string
-	UnknownVersion    string
-	NotLive           string
-	Disconnected      string
-	DownloadFailed    string
-	Unavailable       string
-	ManualCaptions    string
-	AutomaticCaptions string
-	DecodeFailed      string
-	Chunk             string
-	ChunkFailed       string
-	VADFailed         string
-	VoiceSpan         string
+	Laughter, Scream, Cry, Applause, Gasp, Shout, SoundHint string
+	InvalidToolPath                                         string
+	UpdaterBusy                                             string
+	UpdaterFailed                                           string
+	DownloaderMissing                                       string
+	Node                                                    string
+	MissingTool                                             string
+	UpdateDownloader                                        string
+	CheckFailed                                             string
+	CheckTimedOut                                           string
+	UnknownVersion                                          string
+	NotLive                                                 string
+	Disconnected                                            string
+	DownloadFailed                                          string
+	Unavailable                                             string
+	ManualCaptions                                          string
+	AutomaticCaptions                                       string
+	DecodeFailed                                            string
+	Chunk                                                   string
+	ChunkFailed                                             string
+	VADFailed                                               string
+	VoiceSpan                                               string
 }
 
 var Model struct {
