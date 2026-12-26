@@ -43,6 +43,15 @@ func TestCommandArgs(t *testing.T) {
 	}
 }
 
+func TestVersionFlags(t *testing.T) {
+	for _, flag := range []string{"-v", "--version"} {
+		out, err := invoke("", flag)
+		if err != nil || strings.TrimSpace(out) != "vodex version "+newRoot(nil).Version {
+			t.Fatalf("%s: %q, %v", flag, out, err)
+		}
+	}
+}
+
 func TestConfigAndPasswordCommands(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("VODEX_DATA", filepath.Join(dir, "env"))

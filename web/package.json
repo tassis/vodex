@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "scripts": {
     "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
     "dev": "vite"

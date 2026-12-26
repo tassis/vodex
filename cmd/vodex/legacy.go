@@ -8,7 +8,11 @@ func commandArgs(args []string) []string {
 	if len(args) == 0 {
 		return []string{"serve"}
 	}
-	if !strings.HasPrefix(args[0], "-") || args[0] == "-h" || args[0] == "--help" {
+	if !strings.HasPrefix(args[0], "-") {
+		return args
+	}
+	switch args[0] {
+	case "-h", "--help", "-v", "--version":
 		return args
 	}
 	cmd := "serve"

@@ -10,6 +10,7 @@ import (
 func newRoot(args []string) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "vodex",
+		Version:       "0.1.0",
 		Short:         "AI-powered livestream transcription, indexing, and analysis for personal use",
 		Long:          "AI-powered livestream transcription, indexing, and analysis for personal use. Runs serve by default.",
 		Example:       "  vodex init-config\n  vodex set-password\n  vodex check-tools\n  vodex serve --listen 0.0.0.0 --port 8787",
