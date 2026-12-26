@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import ui from "./testdata/ui.zh-TW.json" with { type: "json" };
 import assert from "node:assert/strict";
 import {
   downloadInfo,
@@ -12,7 +13,7 @@ test("automatic subtitles and a second analysis do not add ASR work", () => {
     mode: "auto",
     state: "done",
     models: { only: true, asr: "Whisper" },
-    stats: { source: "自動字幕" },
+    stats: { source: ui.captions },
   };
   assert.deepEqual(steps(sub), [{ kind: "source", state: "done" }]);
   const judge = {
@@ -31,7 +32,7 @@ test("legacy discovery counts enabled passes even when zero events were found", 
     mode: "auto",
     state: "done",
     count: 0,
-    stats: { source: "oMLX 語音" },
+    stats: { source: ui.speech },
     models: { discover: true },
   };
   assert.deepEqual(
@@ -78,7 +79,7 @@ test("audio acquisition, waiting ASR and active ASR are distinct", () => {
   );
   const active = steps({
     ...job,
-    stats: { source: "oMLX 語音", ready: 3, total: 4 },
+    stats: { source: ui.speech, ready: 3, total: 4 },
   });
   assert.deepEqual(active.map(percent), [100, 75]);
   const summary = summarize([

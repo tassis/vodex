@@ -3,12 +3,15 @@
 # ///
 """Run with uv run tests/guide_editor.py. All files and requests are local."""
 
+import json
 import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
+
+UI = json.loads((Path(__file__).parent / "testdata/ui.zh-TW.json").read_text(encoding="utf-8"))
 
 
 def test_guide_editor():
@@ -53,7 +56,7 @@ def test_guide_editor():
             checkbox.check()
         find("#merge").click()
         expect(rows).to_have_count(1)
-        expect(find(".title")).to_have_value("My chapter、Save this replay")
+        expect(find(".title")).to_have_value(UI["mergedTitle"])
         find("#preview").click()
         merged = find("#output").input_value()
         assert "Custom summary" in merged and "Final round" not in merged
