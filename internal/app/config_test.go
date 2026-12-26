@@ -34,7 +34,7 @@ func TestServerOwnedConfig(t *testing.T) {
 	call := func(method, route string, code int) string {
 		t.Helper()
 		r := httptest.NewRequest(method, "http://localhost/api/"+route, strings.NewReader(`{"base":"http://localhost:9","key":"replacement","retainAudio":0}`))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		raw := w.Body.String()

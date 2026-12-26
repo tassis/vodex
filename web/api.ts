@@ -254,7 +254,7 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch("/api/" + path, {
     headers: {
       Accept: "application/json",
-      "X-YT-Marker": "1",
+      "X-Vodex": "1",
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
     },
     ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),

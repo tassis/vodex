@@ -153,3 +153,22 @@ func TestDataDirectoryCompatibility(t *testing.T) {
 		}
 	}
 }
+
+func TestAPIKeyCommand(t *testing.T) {
+	dir := t.TempDir()
+	key, err := invoke("", "api-key", "generate", "--data", dir)
+	if err != nil || !strings.HasPrefix(key, "vodex_") || len(strings.Fields(key)) != 1 {
+		t.Fatal("expected just the key on stdout")
+	}
+	path := filepath.Join(dir, "task-key.sha256")
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0600 || info.Size() != 32 {
+		t.Fatal("expected a private digest")
+	}
+	if _, err = invoke("", "api-key", "revoke", "--data", dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("key not revoked")
+	}
+}

@@ -20,8 +20,9 @@ import (
 
 type handler struct {
 	Service
-	cfg  config.Settings
-	auth *auth.Authenticator
+	tasks *chi.Mux
+	cfg   config.Settings
+	auth  *auth.Authenticator
 }
 
 func New(s Service, cfg config.Settings, credentials *auth.Authenticator) http.Handler {
@@ -61,7 +62,9 @@ func New(s Service, cfg config.Settings, credentials *auth.Authenticator) http.H
 	m.Post("/api/profiles", body(s.SaveProfile))
 	m.Post("/api/profiles/{id}/default", byID("id", s.ChooseProfile))
 	m.Post("/api/profiles/{id}/delete", byID("id", s.DeleteProfile))
-	registerTasks(m, s, credentials != nil)
+	h.tasks = chi.NewRouter()
+	h.tasks.Use(middleware.GetHead)
+	registerTasks(h.tasks, s, credentials != nil)
 	m.Get("/*", web.Handler().ServeHTTP)
 	return h.protect(m)
 }

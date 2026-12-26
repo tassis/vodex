@@ -51,7 +51,7 @@ func TestLiveReconnect(t *testing.T) {
 	request := func(path, body string) int {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("POST", "http://localhost:8787/api/jobs"+path, strings.NewReader(body))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		s.handler().ServeHTTP(w, r)
 		return w.Code
 	}

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"vodex/internal/api"
+	"vodex/internal/auth"
 	"vodex/internal/domain"
 )
 
@@ -67,11 +69,24 @@ exit 1
 	defer func() { s.db.Close() }()
 	s.useModelServer(mac.URL+"/v1", "")
 	s.cfg.LLM = "test-llm"
-	h := s.handler()
+	must(t, auth.SavePassword(dir, []byte("sample")))
+	key, err := auth.GenerateTaskKey(dir)
+	must(t, err)
+	handler := func() http.Handler {
+		creds, err := auth.Load(dir)
+		must(t, err)
+		return api.New(s, s.cfg, creds)
+	}
+	h := handler()
 	call := func(method, path, body string, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, "http://localhost"+path, strings.NewReader(body))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
+		if strings.HasPrefix(path, "/api/jobs/") {
+			r.SetBasicAuth("admin", "sample")
+		} else {
+			r.Header.Set("Authorization", "Bearer "+key)
+		}
 		if method == "POST" {
 			r.Header.Set("Content-Type", "application/json")
 		}
@@ -84,7 +99,7 @@ exit 1
 	}
 	const base = "/api/tasks"
 	spec := call("GET", "/api/openapi.json", "", 200).Body.String()
-	for _, key := range []string{"/api/tasks/{id}/guide.html", "taskId", "analysisId", "htmlUrl", "text/html"} {
+	for _, key := range []string{"X-Vodex", "vodex Tasks", "/api/tasks/{id}/guide.html", "taskId", "analysisId", "htmlUrl", "text/html"} {
 		if !strings.Contains(spec, key) {
 			t.Errorf("missing %s in spec", key)
 		}
@@ -127,7 +142,7 @@ exit 1
 	s, err = open(dir)
 	must(t, err)
 	s.useModelServer(mac.URL+"/v1", "")
-	h = s.handler()
+	h = handler()
 	run(initial.AnalysisID)
 	finished := decode(call("GET", url, "", 200))
 	if finished.State != "done" || finished.EventCount != 1 || finished.Progress != 100 || finished.HTMLURL != url+"/guide.html" {

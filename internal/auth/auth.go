@@ -64,10 +64,11 @@ func savePassword(dir string, password []byte, replace bool) error {
 }
 
 type Authenticator struct {
-	sessions sessions
-	hash     []byte
-	mu       sync.Mutex
-	verified atomic.Pointer[[sha256.Size]byte]
+	taskKeyPath string
+	sessions    sessions
+	hash        []byte
+	mu          sync.Mutex
+	verified    atomic.Pointer[[sha256.Size]byte]
 }
 
 // Load returns nil for a missing password so the server can enter setup.
@@ -82,7 +83,7 @@ func Load(dir string) (*Authenticator, error) {
 	if _, err = bcrypt.Cost(hash); err != nil {
 		return nil, errors.New("invalid password file, run vodex set-password to reset it")
 	}
-	return &Authenticator{hash: hash}, nil
+	return &Authenticator{hash: hash, taskKeyPath: filepath.Join(dir, taskKeyFile)}, nil
 }
 
 func (a *Authenticator) Authorized(r *http.Request) bool {

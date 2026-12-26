@@ -150,7 +150,7 @@ func TestRestart(t *testing.T) {
 		t.Fatal("temporary media retained")
 	}
 	req := httptest.NewRequest("POST", "http://localhost:8787/api/jobs/1/rejudge", nil)
-	req.Header.Set("X-YT-Marker", "1")
+	req.Header.Set("X-Vodex", "1")
 	w := httptest.NewRecorder()
 	s.handler().ServeHTTP(w, req)
 	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != "2" {
@@ -195,7 +195,7 @@ func TestTranscriptLibrary(t *testing.T) {
 	defer s.db.Close()
 	req := func(method, path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "http://localhost:8787/api/"+path, strings.NewReader(body))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, r)
 		return w
@@ -245,7 +245,7 @@ func TestTaskModels(t *testing.T) {
 		`{"url":"https://youtu.be/abcdefghijl","mode":"subs","models":{"llm":"inkling","asr":"unused","ai":true}}`,
 	} {
 		r := httptest.NewRequest("POST", "http://localhost:8787/api/jobs", strings.NewReader(raw))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		if w.Code != 200 {
@@ -277,7 +277,7 @@ func TestAPI(t *testing.T) {
 	h := s.handler()
 	call := func(method, path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "http://localhost:8787"+path, strings.NewReader(body))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w

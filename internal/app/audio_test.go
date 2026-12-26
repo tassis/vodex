@@ -25,7 +25,7 @@ func TestRecordingLifetime(t *testing.T) {
 	}
 	post := func(path, body string) string {
 		r := httptest.NewRequest("POST", "http://localhost:8787/api/"+path, strings.NewReader(body))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, r)
 		if w.Code != 200 {

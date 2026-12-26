@@ -30,7 +30,7 @@ func TestCorrectionVersions(t *testing.T) {
 	call := func(path, body string) string {
 		t.Helper()
 		req := httptest.NewRequest("POST", "http://localhost/api/jobs/"+path, strings.NewReader(body))
-		req.Header.Set("X-YT-Marker", "1")
+		req.Header.Set("X-Vodex", "1")
 		rec := httptest.NewRecorder()
 		s.handler().ServeHTTP(rec, req)
 		if rec.Code != 200 {

@@ -16,8 +16,8 @@ import (
 )
 
 type submitInput struct {
-	Marker string `header:"X-YT-Marker" required:"true" enum:"1" doc:"Required for state-changing requests"`
-	Body   struct {
+	Vodex string `header:"X-Vodex" required:"true" enum:"1" doc:"Required for state-changing requests"`
+	Body  struct {
 		URL  string `json:"url" minLength:"1" maxLength:"4096" doc:"YouTube video URL"`
 		Mode string `json:"mode,omitempty" default:"auto" enum:"auto,audio,subs"`
 	}
@@ -76,8 +76,11 @@ func registerTasks(m chi.Router, s TaskService, authenticated bool) {
 	cfg.SchemasPath = ""
 	cfg.CreateHooks = nil
 	if authenticated {
-		cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{"basicAuth": {Type: "http", Scheme: "basic"}}
-		cfg.Security = []map[string][]string{{"basicAuth": {}}}
+		cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+			"basicAuth": {Type: "http", Scheme: "basic"},
+			"taskKey":   {Type: "http", Scheme: "bearer", Description: "Generate with vodex api-key generate"},
+		}
+		cfg.Security = []map[string][]string{{"taskKey": {}}, {"basicAuth": {}}}
 	}
 	api := humachi.New(m, cfg)
 	huma.Register(api, huma.Operation{

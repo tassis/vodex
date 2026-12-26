@@ -71,7 +71,7 @@ func TestChatWorkflow(t *testing.T) {
 			method = "POST"
 		}
 		r := httptest.NewRequest(method, "http://localhost/api/jobs/"+path, strings.NewReader(body))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, r)
 		if w.Code != 200 {

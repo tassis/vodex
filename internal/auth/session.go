@@ -15,7 +15,7 @@ type sessions struct {
 	expiry map[string]time.Time
 }
 
-const sessionName = "yt_marker_session"
+const sessionName = "vodex_session"
 const sessionLifetime = 12 * time.Hour
 
 func (s *sessions) valid(r *http.Request) bool {

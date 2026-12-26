@@ -21,7 +21,7 @@ func TestProtectedFactoryProfile(t *testing.T) {
 		must(t, err)
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(method, "http://127.0.0.1/api/profiles"+path, bytes.NewReader(body))
-		r.Header.Set("X-YT-Marker", "1")
+		r.Header.Set("X-Vodex", "1")
 		h.ServeHTTP(w, r)
 		if w.Code != status {
 			t.Fatalf("%s %s: %d %s", method, path, w.Code, w.Body.String())

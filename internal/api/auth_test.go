@@ -33,7 +33,7 @@ func TestBasicAuthProtectsWorkbench(t *testing.T) {
 			r.SetBasicAuth(user, password)
 		}
 		if header {
-			r.Header.Set("X-YT-Marker", "1")
+			r.Header.Set("X-Vodex", "1")
 		}
 		resp := httptest.NewRecorder()
 		handler.ServeHTTP(resp, r)
@@ -87,7 +87,7 @@ func TestBrowserLogin(t *testing.T) {
 		}
 		r := httptest.NewRequest(method, "https://localhost"+path, strings.NewReader(body))
 		if marked {
-			r.Header.Set("X-YT-Marker", "1")
+			r.Header.Set("X-Vodex", "1")
 			r.Header.Set("Accept", "application/json")
 		} else {
 			r.Header.Set("Accept", "text/html")

@@ -272,7 +272,7 @@ func TestWaitingCannotRunOrLoseSource(t *testing.T) {
 	must(t, e)
 	change := func(id int, action string) int {
 		req := httptest.NewRequest("POST", fmt.Sprintf("http://localhost:8787/api/jobs/%d/%s", id, action), nil)
-		req.Header.Set("X-YT-Marker", "1")
+		req.Header.Set("X-Vodex", "1")
 		w := httptest.NewRecorder()
 		s.handler().ServeHTTP(w, req)
 		return w.Code

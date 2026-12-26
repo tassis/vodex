@@ -53,7 +53,7 @@ func TestFirstRun(t *testing.T) {
 		}
 		req, _ := http.NewRequest(method, "http://"+ln.Addr().String()+path, bytes.NewReader(data))
 		if header {
-			req.Header.Set("X-YT-Marker", "1")
+			req.Header.Set("X-Vodex", "1")
 		}
 		if password != "" {
 			req.SetBasicAuth("admin", password)

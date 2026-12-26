@@ -31,7 +31,7 @@ func TestExternalTools(t *testing.T) {
 	check := func() []media.Status {
 		t.Helper()
 		req := httptest.NewRequest("POST", "http://localhost/api/tools/check", nil)
-		req.Header.Set("X-YT-Marker", "1")
+		req.Header.Set("X-Vodex", "1")
 		resp := httptest.NewRecorder()
 		s.handler().ServeHTTP(resp, req)
 		if resp.Code != 200 || strings.Contains(resp.Body.String(), "unexpected-output") {
@@ -82,7 +82,7 @@ func TestToolsRequestGuard(t *testing.T) {
 	s.checkingTools.Store(true)
 	for _, header := range []string{"", "1"} {
 		req := httptest.NewRequest("POST", "http://localhost/api/tools/check", nil)
-		req.Header.Set("X-YT-Marker", header)
+		req.Header.Set("X-Vodex", header)
 		resp := httptest.NewRecorder()
 		s.handler().ServeHTTP(resp, req)
 		if header == "" && resp.Code != 403 || header == "1" && resp.Code != 400 {
