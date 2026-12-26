@@ -9,7 +9,7 @@
 {{.Style}}
 </style>
 </head>
-<body id="top">
+<body id="top" data-analysis="{{.ID}}">
 <header>
 <div class="brand">
 <svg viewBox="0 0 22 25" aria-hidden="true"><path fill="currentColor" d="M0 4Q0 0 4 0H18Q22 0 22 4V25L11 19 0 25Z"/><path fill="white" d="M8 5L16 10 8 15Z"/></svg>
@@ -26,6 +26,7 @@ vodex <span>補檔指南</span>
 </div>
 </header>
 <main>
+<div id="catalog">
 <div class="bar" hidden>
 <nav aria-label="切換清單">
 <div class="tabs">{{range .Sections}}<button aria-controls="{{.Key}}" aria-pressed="false">{{.Name}}<span>{{len .Entries}}</span></button>{{end}}</div>
@@ -36,13 +37,14 @@ vodex <span>補檔指南</span>
 <input type="search" aria-label="搜尋目前清單" placeholder="搜尋標題、摘要或關鍵字" autocomplete="off"></label>
 <select aria-label="篩選開始時間"><option value="">全部時間</option></select>
 <button id="density" aria-pressed="false">只看標題</button>
+<button id="open-editor" class="primary" aria-controls="editor">留言草稿 <span class="draft-count">0</span></button>
 </div>
 </div>
 {{range .Sections}}
 <section id="{{.Key}}" aria-label="{{.Name}}">
 <h2>{{.Name}} · {{len .Entries}}</h2>
 {{range .Entries}}
-<article data-start="{{.Second}}">
+<article data-start="{{.Second}}" data-focus="{{.Focus}}">
 <div class="stamp">
 {{if .Play}}<a class="time" href="{{.Play}}" target="_blank" rel="noopener noreferrer" aria-label="從 {{.Start}} 播放"><svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2 0L12 6 2 12Z"/></svg>{{.Start}}</a>
 {{else}}<span class="time">{{.Start}}</span>{{end}}
@@ -64,7 +66,75 @@ vodex <span>補檔指南</span>
 </section>
 {{end}}
 <div id="empty" hidden><p>目前清單沒有符合的結果。</p><button id="reset">清除篩選</button></div>
+</div>
+<aside id="editor" aria-label="留言草稿" hidden>
+<div class="editor-head">
+<div class="editor-title">
+<h2>留言草稿 <span class="draft-count">0</span></h2>
+<button id="close-editor" class="quiet">收合草稿</button>
+</div>
+<div class="actions">
+<button id="add">＋ 新增時間點</button>
+<button id="merge" aria-pressed="false">合併片段</button>
+<button id="undo" disabled>復原</button>
+</div>
+</div>
+<div id="draft-list">
+<div id="draft-empty">
+<svg aria-hidden="true" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="6" width="32" height="36" rx="5"/><path d="m14 17 3 3 6-7m3 4h8m-20 12 3 3 6-7m3 4h8"/></svg>
+<h3>選出想分享的片段</h3>
+<p>勾選清單中的項目，就能在這裡修改時間與標題。原始分析會保留。</p>
+<button class="mobile-only" id="browse">回清單挑選</button>
+</div>
+<div id="draft-rows"></div>
+</div>
+<div class="editor-foot">
+<div class="actions">
+<button id="preview" class="primary">預覽與複製留言</button>
+<button id="save">另存 HTML</button>
+</div>
+<p id="save-state" role="status">另存會保留原始清單與草稿，不會回傳工作台。</p>
+</div>
+</aside>
 </main>
+<template id="draft-row">
+<div class="draft-row">
+<div class="row-meta">
+<label class="merge-pick" hidden><input type="checkbox">合併</label>
+<button class="source quiet"></button>
+<button class="remove quiet">移除</button>
+</div>
+<div class="fields">
+<input class="timestamp" type="text" aria-label="時間點" placeholder="00:00:00" spellcheck="false">
+<input class="title" type="text" aria-label="留言標題" placeholder="輸入留言標題">
+</div>
+<p class="issue" hidden></p>
+<details>
+<summary>時間、分類與摘要</summary>
+<div class="actions defaults">
+<button class="start">片段起點</button>
+<button class="focus-time">發言時間</button>
+<button class="restore">還原標題</button>
+</div>
+<label>分類<input class="category" type="text" list="categories" placeholder="自訂分類"></label>
+<label><input class="include" type="checkbox"> 在留言附上摘要</label>
+<textarea class="notes" rows="3" aria-label="留言摘要" placeholder="補充片段說明"></textarea>
+</details>
+</div>
+</template>
+<datalist id="categories"></datalist>
+<dialog id="comment" aria-labelledby="comment-title">
+<div class="editor-title">
+<h2 id="comment-title">留言預覽</h2>
+<button id="close-preview" class="quiet">返回編輯</button>
+</div>
+<label>開頭<textarea id="intro" rows="2" placeholder="選填，例如「今天的精彩時間軸」"></textarea></label>
+<label>結尾<textarea id="outro" rows="2" placeholder="選填"></textarea></label>
+<label><input id="grouped" type="checkbox"> 依分類分組，組內按時間排序</label>
+<textarea id="output" rows="9" aria-label="留言內容" readonly></textarea>
+<div class="actions"><span id="copy-state" role="status"></span><button class="primary" id="copy">複製留言</button></div>
+</dialog>
+<div hidden id="draft-data"></div>
 <footer><span>依逐字稿整理，時間與內容請以原片為準。</span><a href="#top">回到頂端 ↑</a></footer>
 <script>{{.Script}}</script>
 </body>

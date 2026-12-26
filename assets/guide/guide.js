@@ -1,5 +1,7 @@
 // The document works as a static index even when scripting is disabled.
 (() => {
+  // Save from the original static index, never from a filtered or edited DOM.
+  const original = document.documentElement.cloneNode(true);
   const bar = document.querySelector(".bar");
   const tabs = Array.from(bar.querySelectorAll(".tabs button"));
   const search = bar.querySelector("input");
@@ -32,7 +34,7 @@
     document.getElementById("count").textContent =
       count + " / " + active.rows.length + " 筆";
     if (!bar.hidden && bar.getBoundingClientRect().top <= 0)
-      document.querySelector("main").scrollIntoView();
+      document.getElementById("catalog").scrollIntoView();
   }
   function show(group) {
     active = group;
@@ -64,6 +66,10 @@
     hours.value = search.value = "";
     filter();
     search.focus();
+  });
+  setupEditor(original, sections, (section) => {
+    search.value = "";
+    show(section);
   });
   show(sections[0]);
   bar.hidden = false;
