@@ -1,10 +1,10 @@
-# vodex 部署指南
+# Deploy vodex
 
-適用於 **Linux x86-64（amd64）**，已在 Ubuntu 24.04 驗證。工作台主機執行 `vodex`，語音與文字模型由另外運行的 oMLX 提供。oMLX 可以留在 Mac 上。
+Run vodex on Linux x86-64. The release was tested on Ubuntu 24.04. A separate oMLX server provides speech and language models and can stay on your Mac.
 
-## 1. 準備檔案
+## 1. Check the release and tools
 
-如果收到 `vodex-linux-amd64.tar.gz`，先在目標主機解壓，進入解壓後的目錄並核對檔案。
+For the release archive, extract it and verify the checksums on the target host.
 
 ```sh
 tar -xzf vodex-linux-amd64.tar.gz
@@ -12,25 +12,27 @@ cd vodex-linux-amd64
 sha256sum -c SHA256SUMS
 ```
 
-若直接收到執行檔，請在該檔案所在的目錄開始安裝。用 `uname -m` 確認顯示 `x86_64`。ARM 主機及 macOS 需要其他版本。
+If you received a standalone binary, start in its directory. Check that `uname -m` returns `x86_64`. ARM and macOS need a different build.
 
-主程式採靜態連結，內嵌網頁、SQLite 和語音活動偵測模型。請在**執行 vodex 的 Linux 主機**準備 FFmpeg 和 Node.js。yt-dlp 可在啟動後從工作台安裝。長片請預留數 GB 給音訊與暫存檔。
+The static executable includes the web UI, SQLite, Silero VAD and the audio event model. Allow several GB for long recordings and temporary files. Install the media tools on the **vodex host**.
 
-| 外部工具 | 用途 | 本次健檢使用的版本 |
-|---|---|---|
-| [FFmpeg](https://ffmpeg.org/download.html)（`ffmpeg`） | 語音轉錄、快取音訊重轉、直播追錄 | n9.0.2 |
-| [Node.js](https://nodejs.org/)（優先找 `node`，其次 `nodejs`） | 配合 yt-dlp 執行 YouTube 播放器腳本 | v24.15.0 |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation)（`yt-dlp`） | 取得影片資訊、YouTube 字幕、音訊和直播來源 | 2026.12.12 |
+| Tool | Purpose | Tested version |
+| --- | --- | --- |
+| [FFmpeg](https://ffmpeg.org/download.html) | Decode audio for transcription, cached recordings and live capture | n9.0.2 |
+| [Node.js](https://nodejs.org/) | Run YouTube player scripts for yt-dlp | v24.15.0 |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) | Fetch metadata, subtitles, audio and live stream URLs | 2026.12.12 |
 
-FFmpeg 與 Node.js 預設從服務帳號的 `PATH` 尋找。也可在設定檔的 `ffmpegPath` 和 `nodePath` 填寫執行檔的絕對路徑。留空使用系統版本，指定的執行檔無法使用時會在健檢中顯示錯誤。修改設定檔後請重啟服務。
+vodex looks for `ffmpeg` and `node` (then `nodejs`) on the service account's `PATH`. Set `ffmpegPath` or `nodePath` to an absolute executable path to override this. Restart after changing the config or service environment.
 
-在「環境健檢」按「安裝 yt-dlp」或「更新 yt-dlp」，也可用服務帳號執行 `./vodex update-yt-dlp`。若有自訂資料目錄，兩邊請用相同的 `--data`。安裝需要連線至 GitHub，並可寫入及執行資料目錄下的 `bin/yt-dlp`。程式下載 [yt-dlp 官方穩定版](https://github.com/yt-dlp/yt-dlp#release-files)，驗證簽章、SHA-256 和版本後才替換檔案。更新失敗會保留原檔。下次呼叫立即使用新版本。第一次安裝前可沿用 `PATH` 中的 yt-dlp，系統版本不會被改寫。啟動服務或開啟健檢都不會自動更新。
+Use the web UI's tool check or run `./vodex update-yt-dlp` as the service account with the same data directory. The installer needs GitHub access and permission to write and execute `data/bin/yt-dlp`. It checks the [official stable release](https://github.com/yt-dlp/yt-dlp#release-files) signature, SHA-256 digest and version before replacing the managed copy. A failed update keeps the old copy. The next invocation uses the new version.
 
-以上為測試版本。建議使用近期的 Node.js 和支援 `--js-runtimes` 的 yt-dlp，確認安裝包含 YouTube 所需的 EJS 元件。匯入本機 SRT／VTT、查閱與重新分析既有逐字稿都不需要這三項工具。AI 分析仍需連線到 oMLX。
+Until installation, vodex uses yt-dlp from `PATH`. System tools stay untouched. Starting the service or checking versions never triggers an update. Use a yt-dlp build with `--js-runtimes` and YouTube EJS support.
 
-## 2. 首次安裝
+Importing local SRT or VTT files and reading or reanalyzing transcripts do not require media tools. AI analysis still needs oMLX.
 
-用日後執行工作台的帳號安裝。以下命令以新目錄為例，若已有工作台，請先看第 6 節。
+## 2. First installation
+
+Use the account that will run the service. For an existing installation, read [Upgrades and rollback](#6-upgrades-and-rollback) first.
 
 ```sh
 app="$HOME/.local/opt/vodex"
@@ -40,17 +42,17 @@ cd "$app"
 ./vodex serve
 ```
 
-### 瀏覽器首次設定
+### Browser setup
 
-1. 在本機終端機使用啟動時顯示的一次性連結，或開啟 [本機工作台](http://127.0.0.1:8787/) 並貼入設定碼。使用 systemd 時，請在部署主機上以服務帳號讀取資料目錄的 `setup.token`。預設可用 `cat "$HOME/.local/opt/vodex/data/setup.token"`。服務重啟後舊設定碼失效。
-2. 填寫 oMLX API Endpoint、API Secret 和工作台 `admin` 密碼，確認密碼後按「儲存並啟動工作台」。請勿分享一次性連結或設定碼。遠端設定建議用 SSH 轉發或 HTTPS。
-3. 完成後會移除設定碼並啟動佇列。點「前往工作台」，使用 `admin` 和工作台密碼登入，再確認模型清單。首次設定檢查必填欄位與網址格式，實際模型連線在登入後測試。
+1. Open the one-time link printed in the terminal, or enter the setup token at [the local web UI](http://127.0.0.1:8787/). With systemd, read the token as the service account using `cat "$HOME/.local/opt/vodex/data/setup.token"`. Restarting invalidates the previous token.
+2. Enter the oMLX endpoint and API secret. Set and confirm the `admin` password, then save. Keep the link and token private. Use SSH forwarding or HTTPS for remote setup.
+3. Saving removes the token and starts the queue. Sign in as `admin` and scan for models. Setup checks required fields and URL syntax. Scanning tests the connection.
 
-升級時會沿用已設定的連線或密碼。若已有管理員密碼，進入設定頁前要先登入。設定未完成時，任務、資料與自動化 API 均不開放。
+Existing settings carry over. If a password already exists, sign in before completing setup. Tasks, data and automation endpoints remain unavailable until setup finishes.
 
-### 預先設定與自動部署
+### Unattended setup
 
-預設資料目錄是執行檔旁的 `data/`。若不使用瀏覽器初始化，可先執行 `./vodex init-config` 建立權限 `0600` 的設定檔，填妥 `data/config.json` 的 `endpoint` 和 `secret`，再執行 `./vodex set-password`。兩項都已設定時直接啟動工作台。範例的空白金鑰須換成實際值。
+The default data directory is `data/` beside the executable. Run `./vodex init-config` to create a mode `0600` configuration file. Fill in `endpoint` and `secret` in `data/config.json` and run `./vodex set-password`. With both credentials configured, vodex skips the setup screen.
 
 ```json
 {
@@ -68,86 +70,79 @@ cd "$app"
 }
 ```
 
-- `listen` 是工作台要監聽的 IP。預設 `127.0.0.1`。供內網使用時可填主機的內網 IP，或填 `0.0.0.0` 監聽所有 IPv4 介面。`::` 只監聽 IPv6。埠號由 `--port` 指定。
-- `allowedHosts` 是額外接受的 HTTP 主機名稱或 IP。使用實際連入的主機 IP 時保持 `[]`。使用網域時填入例如 `["marker.home.arpa"]`，省略協定、埠號與路徑。這個清單不限制用戶端來源 IP。
-- oMLX 在另一台電腦時，請填那台電腦的可達位址。若省略結尾的 `/v1`，程式會自動補上。
-- `secret` 只填金鑰本身，無需 `Bearer` 前綴。此欄必填。跨網路連線請用 HTTPS 或受保護的通道。
-- `asr` 和 `llm` 填入實際模型 ID。可先啟動工作台，從「模型清單」取得機器上可用的名稱，再指定預設值。
-- `disableAudioEvents` 預設為 `false`，新建語音轉錄與直播追錄會在本機 CPU 同步偵測笑聲等反應。模型已內嵌。使用現成字幕的任務不會偵測聲音。需要聲音線索時選「語音轉錄」，API 指定 `"mode":"audio"`。此設定與 VAD 分開控制。
-- `disableVAD` 為 `false` 表示啟用語音活動偵測。`retainAudio` 預設保留最新 1 筆音訊，另行固定的音訊不計入。
-- 首次設定完成後，修改連線設定須重新啟動。既有的 `base`、`key` 仍可使用。金鑰以明文保存在本機，請勿將設定檔、資料庫或備份隨程式轉交。
+- `listen` defaults to loopback. Use a specific LAN address or `0.0.0.0` for all IPv4 interfaces. Use `::` for IPv6. Specify the port with `--port`.
+- `allowedHosts` accepts additional HTTP hostnames or IP addresses. Leave it empty for direct access by server IP. For a domain, use a value such as `["vodex.home.arpa"]` without scheme, port or path. This setting does not filter client IP addresses.
+- `endpoint` must be reachable from the vodex host. vodex adds `/v1` if missing. Supply the raw `secret` without a Bearer prefix. Legacy fields `base` and `key` are accepted. The secret is stored in plaintext. Keep configuration, databases and backups private.
+- Set `asr` and `llm` to model IDs returned by the model scan. Restart to apply configuration changes.
+- `disableAudioEvents` defaults to `false`. Audio transcription and live capture detect reactions such as laughter on the local CPU. Caption imports have no audio cues. Choose audio transcription or send `"mode":"audio"` to require audio.
+- `disableVAD` controls speech detection independently. `retainAudio` keeps the most recent completed recording by default. Pinned files are separate.
 
-## 3. 啟動與驗收
+## 3. Start and verify
 
-用 `./vodex --help` 查看所有指令，`./vodex serve --help` 查看啟動參數。舊版腳本仍可直接執行 `./vodex`，或使用 `-init-config`、`-set-password`、`-check-tools` 與原本的單橫線參數。
+Run `./vodex --help` and `./vodex serve --help` for the command and flag lists. Running `./vodex` starts the service. Legacy single-dash flags remain supported.
 
-可在啟動前以服務帳號執行 `./vodex check-tools`。這個指令只讀取路徑和版本，不建立資料目錄。全部通過時結束碼為 0，有缺漏或無法執行時為 1。缺少工具仍能啟動工作台。
+Use `--data /path/to/data`, `--config /path/to/config.json` or `--port 8788` for custom paths and ports. Create an explicitly specified config file before starting. Run only one instance per data directory.
 
-### 讓其他電腦連線
+`./vodex check-tools` checks executable paths and versions without creating a data directory. It exits with 0 on success and 1 if a tool is missing or unusable. The web UI can start with missing tools. Its tool check also verifies support for `--js-runtimes`. Check YouTube access, EJS and model connectivity separately.
 
-完成設定並停止前景服務後，在部署主機上以服務帳號執行。若使用自訂資料目錄，請帶相同的 `--data`。
+### Network access
+
+After local setup, stop the foreground instance before changing the listener.
 
 ```sh
 cd "$HOME/.local/opt/vodex"
 ./vodex serve --listen 0.0.0.0 --port 8787
 ```
 
-1. 假設部署主機的內網 IP 是 `192.168.1.30`，瀏覽器開啟 `http://192.168.1.30:8787/`，以固定帳號 `admin` 和剛設定的密碼登入。所有連入者共用任務與資料，也能修改或刪除紀錄。
-2. `--listen` 只覆蓋這次啟動。若希望重啟後沿用，將 `data/config.json` 裡的 `listen` 改成部署主機的內網 IP 或 `0.0.0.0`。之後直接執行 `./vodex`，下方 systemd 範例也會沿用設定。
+Open the server's LAN address, for example `http://192.168.1.30:8787/`. The flag applies to this launch. Set `listen` in the configuration for a persistent change. All authenticated administrators share the same tasks and can modify or delete records.
 
-**傳輸安全**　[HTTP Basic 驗證](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication)本身沒有加密。請限制來源，跨網路使用時透過 VPN 或 HTTPS 反向代理，避免直接將 HTTP 連接埠開放到公網。若代理與服務同機，可保留 `127.0.0.1`，在 `allowedHosts` 填入代理保留的對外網域，將整個站點轉發到 `http://127.0.0.1:8787`，並保留 `Host` 和 `Authorization` 標頭。
+Keep the HTTP port private. Use HTTPS or a VPN across networks. A local reverse proxy can forward the entire site to `http://127.0.0.1:8787` with the original `Host` and `Authorization` headers. Add the public hostname to `allowedHosts`. For private access, run `ssh -N -L 8787:127.0.0.1:8787 USER@SERVER` on the client and open the local URL.
 
-### 密碼管理與本機模式
+### Administrator access
 
-- 在 `/login` 輸入工作台管理員密碼，帳號固定為 `admin`。瀏覽器須允許本站 Cookie。登入狀態保留 12 小時，可用右上角的「登出」提前結束。服務重啟後須重新登入。自動化 API 仍接受 HTTP Basic 帳密。
+Sign in at `/login` with cookies enabled. Browser sessions last 12 hours and end on sign-out or restart. HTTP Basic authentication is available to administrators. Keep the administrator password separate from the oMLX secret and the automation key.
 
-- 工作台只在資料目錄的 `web-password.bcrypt` 儲存密碼雜湊，權限為 `0600`。此檔和 oMLX 的 `secret` 分開。重設密碼時再次執行 `set-password`，再重啟服務。重啟後請重新登入。
-- 工作台資料、任務 API 和下載（含本機）都需要驗證。工作台密碼不可空白，最多 72 個 UTF-8 位元組。自動部署可用 `./vodex set-password < /安全路徑/密碼檔` 讀取單行密碼，請勿將密碼寫在指令參數裡。
-- 若只在本機使用，可沿用預設設定執行 `./vodex` 並開啟 [本機工作台](http://127.0.0.1:8787/)。舊版未設定密碼的部署會先進入首次設定。也可以在另一台電腦使用 `ssh -N -L 8787:127.0.0.1:8787 USER@SERVER` 轉發後開啟同一網址。
+Run `./vodex set-password` and restart to reset the password. It must be nonempty and at most 72 UTF-8 bytes. The hash is stored in `web-password.bcrypt` with mode `0600`. For automation, pass one line on standard input with `./vodex set-password < /secure/path/password`. Avoid passwords in command arguments.
 
-### 功能驗收
+### Smoke test
 
-點右上角「環境健檢」，查看服務實際使用的路徑、版本和錯誤提示。安裝到原有路徑後，按「重新檢查」即可。若修改服務的 `PATH`，需重啟服務。健檢會執行工具的版本指令並檢查 yt-dlp 是否接受 `--js-runtimes`，不會驗證 YouTube 存取、EJS 或模型連線。
-
-用另一個終端機檢查服務。curl 會提示輸入工作台密碼。若只監聽特定 IP，請替換下面的 `127.0.0.1`。
+In a second terminal, run the following commands and enter the administrator password when prompted. Adjust the address and port to match your listener.
 
 ```sh
 curl -fsS -u admin http://127.0.0.1:8787/api/config
 curl -fsS -u admin http://127.0.0.1:8787/api/models
 ```
 
-第一項的 `configured` 為 `true` 表示有設定端點。第二項成功列出預期模型，才表示連線與模型掃描成功。也可在網頁按「模型清單 → 重新掃描模型」。最後用一部短片建立任務，確認轉錄完成、逐字稿可開啟，並能看到分析結果。
+The first response should show `configured` as true. The second should list your models. Submit a short video, open the completed transcript and check the analysis.
 
-要變更路徑或埠號，可用 `--data /path/to/data`、`--config /path/to/config.json`、`--port 8788`。明確指定的設定檔須先建立。變更埠號時，請一併調整驗收網址與 SSH 轉發埠。用同一個資料目錄時只允許啟動一個服務。
+### Automation API
 
-### 用 API 自動提交存檔並下載 HTML
+Set the oMLX connection, default models and default analysis profile first. Each task saves a snapshot at submission.
 
-先在伺服器設定 oMLX 的 `endpoint`、`asr` 和 `llm`，在工作台選好預設分析設定檔。任務會保存送出當下的設定。外部機器只需要服務網址與一把任務金鑰。
+Run `./vodex api-key generate` as the service account using the same `--data` directory. Store the key in the caller's secret manager. The command prints it once and saves only `task-key.sha256`. Generating a replacement or running `./vodex api-key revoke` takes effect on the next request without stopping the queue.
 
-在部署主機用服務帳號執行 `./vodex api-key generate`。若指定過 `--data`，請用相同的目錄。標準輸出只印一次金鑰，請直接交給呼叫端的秘密管理工具。伺服器只保存 `task-key.sha256`，無法取回原文。每次產生新金鑰都會取代舊金鑰。執行 `./vodex api-key revoke` 可停用金鑰。這兩個操作對下一次請求立即生效，不中斷佇列。
+Send `Authorization: Bearer <task-key>` on each request. The shared key grants access to all automation tasks and `GET /api/openapi.json`. It cannot sign in to the UI, read the transcript library, edit settings or update tools. Keep the administrator password and oMLX secret on the server.
 
-所有請求都帶 `Authorization: Bearer <任務金鑰>`。金鑰可提交網址、查詢所有任務的狀態、下載首次分析的 HTML 和讀取 `GET /api/openapi.json`。金鑰不能登入工作台、讀取逐字稿庫、修改設定或更新工具。多台機器共用同一把金鑰與任務清單。舊版管理員 HTTP Basic 仍可用，權限涵蓋整個工作台。請勿將管理員密碼或 oMLX Secret 交給外部工具。跨主機請用 HTTPS 或 VPN。缺少憑證或金鑰無效會收到 401，權限不足或 POST 未帶 `X-Vodex: 1` 會收到 403。
+| Request | Behavior |
+| --- | --- |
+| `POST /api/tasks` | Send JSON with `url` and optional `mode`. Include `X-Vodex: 1`. HTTP 202 returns a task ID, a `Location` header and `statusUrl`. |
+| `GET /api/tasks/{id}` | Returns `taskId`, `analysisId`, `phase`, `state`, `stage`, `progress` and `eventCount`. Completed tasks with events include `htmlUrl`. |
+| `GET /api/tasks/{id}/guide.html` | Downloads a standalone guide. HTTP 409 means it is still processing. HTTP 404 means the task or export is unavailable. |
 
-| 操作 | 請求 | 結果 |
-| --- | --- | --- |
-| 提交 | `POST /api/tasks` | 以 JSON 傳入 `url`，另加 `X-Vodex: 1`。成功回傳 HTTP 202，`Location` 和 `statusUrl` 都指向狀態查詢網址 |
-| 查詢 | `GET /api/tasks/{id}` | 回傳 `taskId`、`analysisId`、`phase`、`state`、`stage`、`progress`、`eventCount`。完成且有事件時帶有 `htmlUrl` |
-| 下載 | `GET /api/tasks/{id}/guide.html` | 下載含時間連結、樣式與互動搜尋的 HTML。尚未完成回傳 409，查無任務或沒有事件回傳 404 |
+Submit public YouTube videos or archived streams. The default `auto` mode tries Chinese captions first and falls back to audio. Use `audio` to force transcription or `subs` for captions only. Start active live captures in the UI.
 
-只需提供公開 YouTube 影片或直播存檔的網址。可選填 `mode`，預設 `auto` 先找中文字幕，找不到時轉錄音訊。`audio` 強制語音轉錄，`subs` 只用字幕。正在直播的場次請從工作台追錄。
-
-以下 Bash 範例需要 curl 和 jq。將 `VODEX_URL` 設為服務根網址，`VODEX_AUTH_FILE` 指向權限為 `0600` 的檔案，其中只有一行 `Authorization: Bearer <任務金鑰>`。首次執行提供 `VIDEO_URL`，中斷後可設定 `VODEX_TASK_ID` 接續輪詢。
+This Bash example uses curl and jq. Set `VODEX_URL` to the server root and `VODEX_AUTH_FILE` to a mode `0600` file containing one line, `Authorization: Bearer <task-key>`. Set `VIDEO_URL` on first submission. Set `VODEX_TASK_ID` to resume polling.
 
 ```bash
 set -euo pipefail
 base=${VODEX_URL:-http://127.0.0.1:8787}
 base=${base%/}
-args=(--fail-with-body --silent --show-error --header "@${VODEX_AUTH_FILE:?請指定驗證標頭檔}")
+args=(--fail-with-body --silent --show-error --header "@${VODEX_AUTH_FILE:?Set the authorization header file}")
 if [[ -n ${VODEX_TASK_ID:-} ]]; then
   [[ $VODEX_TASK_ID =~ ^[1-9][0-9]*$ ]] || exit 2
   task=$(curl "${args[@]}" "$base/api/tasks/$VODEX_TASK_ID")
 else
-  request=$(jq -nc --arg url "${VIDEO_URL:?請指定影片網址}" '{url:$url}')
+  request=$(jq -nc --arg url "${VIDEO_URL:?Set the video URL}" '{url:$url}')
   task=$(curl "${args[@]}" -H 'Content-Type: application/json' -H 'X-Vodex: 1' \
     --data "$request" "$base/api/tasks")
 fi
@@ -166,17 +161,17 @@ done
 html_url=$(jq -r '.htmlUrl // empty' <<<"$task")
 if [[ -n $html_url ]]; then
   curl "${args[@]}" "$base$html_url" -o "task-$id.html"
-  echo "已下載 task-$id.html"
+  echo "Downloaded task-$id.html"
 else
-  echo "分析完成，沒有可匯出的事件。"
+  echo "Analysis complete. No events to export."
 fi
 ```
 
-`progress` 是目前階段的百分比，從 `transcription` 進入 `analysis` 後會重新起算。中斷輪詢時請用原來的 `taskId` 繼續查詢。重複 POST 會建立新任務。服務重啟後 ID 仍有效。重判、對話修訂或更換定稿都不會改變這個任務指向的首次分析。刪除來源任務會移除此 ID，刪除首次分析則會顯示失敗。
+Progress resets when the phase changes from transcription to analysis. Resume with the original task ID after a restart or an interrupted poll. Repeating the POST creates a new task. Reanalysis, chat edits and final selections leave the original export unchanged. Removing the source job removes the task ID. Removing the first analysis marks the task as failed.
 
-## 4. 選用 systemd 背景執行
+## 4. Optional systemd user service
 
-如果希望登入後自動執行，先等測試任務結束，再於前景程式按 Ctrl+C。將下列內容儲存為 `~/.config/systemd/user/vodex.service`。若目錄不存在，先執行 `mkdir -p ~/.config/systemd/user`。
+Wait for test tasks to finish and stop the foreground service with Ctrl+C. Run `mkdir -p "$HOME/.config/systemd/user"` and save this unit as `$HOME/.config/systemd/user/vodex.service`.
 
 ```ini
 [Unit]
@@ -202,38 +197,32 @@ systemctl --user status vodex.service
 journalctl --user -u vodex.service -n 50 --no-pager
 ```
 
-若工具由 mise 或 nvm 管理，請把執行檔所在的目錄加入上方 `Environment` 的 `PATH`。systemd 的環境可能和登入終端機不同。修改服務檔後請先執行 `systemctl --user daemon-reload`。
+Include any mise or nvm executable directories in the unit's `PATH`. Run `systemctl --user daemon-reload` after unit changes. For capture outside login sessions, check that the service account has lingering enabled. After configuration changes, wait for active jobs and streams to finish before running `systemctl --user restart vodex.service`.
 
-以上使用 systemd 使用者服務。若要在未登入或登出後繼續追錄，請由管理者確認目標主機已為該帳號開啟 lingering。修改設定後，等工作與直播結束再執行 `systemctl --user restart vodex.service`。
+## 5. Troubleshooting
 
-## 5. 排查常見問題
+| Symptom | Check |
+| --- | --- |
+| UI unreachable | Listener, port, service status, firewall and the server address used by the client |
+| HTTP 401 | Password or task key and forwarding of the Authorization header |
+| HTTP 403 | Hostname, credential scope and `X-Vodex: 1` on writes |
+| Empty model list | oMLX reachability, endpoint, secret, installed models and service restart after changes |
+| Data directory locked | Another service or foreground process using the same directory |
+| YouTube failure | Tool paths and versions, EJS, video visibility, network access and free disk space |
 
-| 現象 | 處理方式 |
-|---|---|
-| 網頁打不開 | 確認監聽 IP、埠號、服務狀態及防火牆。從別台電腦連入請使用主機實際 IP。 |
-| 看到 401 或 403 | 401 時檢查 admin 密碼與代理轉發的 Authorization。403 時檢查網域是否已加入 allowedHosts，API 寫入還需要 X-Vodex 標頭值 1。 |
-| 掃描不到模型 | 在工作台主機確認 oMLX 可達，核對 `endpoint`、`secret` 及模型是否已安裝。修改設定後重啟。 |
-| 提示資料目錄正在使用 | 查明是否已用 systemd 或另一個終端機啟動同一份工作台。 |
-| YouTube 處理失敗 | 先看「環境健檢」的版本及路徑，檢查 yt-dlp 與 EJS、影片公開狀態、網路及可用磁碟空間。 |
+## 6. Upgrades and rollback
 
-## 6. 更新與回滾
+1. Wait for transcription, analysis, live capture and reconnect attempts to finish. Stop the service with `systemctl --user stop vodex.service` if using systemd.
+2. Back up the executable, **entire data directory** and any external configuration to a private location.
+3. Verify the new archive and run its `check-tools` command. Install the binary with `install -m 0755 ./vodex "$HOME/.local/opt/vodex/vodex"`. Keep the existing data and settings.
+4. Start the service with `systemctl --user start vodex.service` or the original foreground command. Sign in again and check models, task counts, transcripts and events.
+5. To roll back, stop the service and save the newer data separately. Restore the binary and all data from the same backup before restarting.
 
-**從 YT Marker 改用 vodex** 時，若原資料目錄已有 `marker.sqlite`，請沿用整個目錄。切換前先等任務結束並停止舊服務。若更換安裝路徑，請用 `--data` 指定原資料目錄，並保留原本的 `--config`、監聽位址與埠號。使用 systemd 時請更新原服務的 `ExecStart`，或停用舊服務後再啟用 `vodex.service`。啟動後需重新登入。
+Restore `marker.sqlite` together with `transcripts/`, `audio-events/`, `work/`, `recordings/` and `profiles/`. Startup runs embedded migrations and removes unreferenced working files and transcripts.
 
-資料目錄環境變數優先使用 `VODEX_DATA`，也接受舊的 `YT_DATA`。既有 API 腳本仍可傳送 `X-YT-Marker: 1`，新腳本請使用 `X-Vodex: 1`。
+### Migration notes
 
-**從更早的 `tasks.sqlite` 版本升級時，工作台會從空白開始。** 可以保留 `config.json` 和 `web-password.bcrypt`。程式會略過舊的 `tasks.sqlite`、`job-*/`、`audio/` 與 `bin/<舊版號>/`，不會匯入歷史任務、逐字稿、事件、對話或自訂分析設定檔。若希望節省磁碟空間，可以另建資料目錄，只帶入設定和密碼檔。
-
-**升級前請先備份整個資料目錄。** 新版首次開啟舊的 `marker.sqlite` 時，會將自訂分析設定檔匯出至 `profiles/*.json`，保存預設選擇，成功後移除舊的 `analysis_profiles` 表。遇到內容不同的同名檔時，升級會停止並保留原資料。將日誌指出的衝突檔案移至安全位置後重新啟動。若回滾，請使用升級前的整份備份。
-
-只想轉移分析規則時，把所需的 UTF-8 JSON 複製到目標服務的 `profiles/`，使用不重複的檔名，重新開啟「管理分析設定檔」即可。檔案不含版本號、內建標記或預設選擇。若要連同預設一起搬到新環境，請複製整個 `profiles/` 並保留檔名。`profiles/default` 是一行文字，記錄預設 JSON 的檔名。使用內建預設時無此檔案。無效的 JSON 會略過並記入日誌。若預設檔案失效，請修復它或在工作台重新指定預設，才能繼續用 API 提交任務。
-
-新版的 `marker.sqlite` 保存佇列、設定快照、版本、事件和關聯，逐字稿內容在 `transcripts/`，聲音線索在 `audio-events/`，續跑資料在 `work/`，音訊快取在 `recordings/`，自訂設定檔在 `profiles/`。**還原時請在啟動前一次放回同一份備份中的資料庫和這五個目錄**，服務啟動會清理未被引用的工作檔與逐字稿。資料庫結構更新已內嵌於執行檔。
-
-請先安裝外部工具，用新版的 `check-tools` 驗證。
-
-1. 檢查工作總覽，等轉錄、判讀、直播與等待復播都結束。停止服務。若採用上面的 systemd 設定，執行 `systemctl --user stop vodex.service`。
-2. 將目前的 `vodex` 和完整 `data/` 備份至僅管理者可讀的另一個目錄。自訂的外部設定檔也要備份。
-3. 在另一個目錄驗證新檔的 SHA-256，再用 `install -m 0755 ./vodex "$HOME/.local/opt/vodex/vodex"` 替換程式。保留原資料與設定。
-4. 重新啟動服務，核對模型與工作台。首次切換時可匯入一小段字幕測試，之後更新可核對原有的任務數、逐字稿和事件。若採用 systemd，執行 `systemctl --user start vodex.service`。
-5. 若需回滾，先停機並另存更新後資料，再恢復同一備份時間點的程式和資料目錄，重新啟動並核對。避免覆蓋更新後新增的紀錄。
+- From YT Marker with `marker.sqlite`, reuse the full data directory. Preserve `--data`, `--config`, listener and port. Update the old unit or disable it before enabling the new one. `VODEX_DATA` takes precedence over `YT_DATA`. Existing clients can send `X-YT-Marker: 1`.
+- Older `tasks.sqlite` installations start with an empty workspace. You can reuse `config.json` and `web-password.bcrypt`. Legacy jobs, audio, transcripts, events, chats, custom profiles and versioned tool directories are ignored.
+- The profile migration exports custom profiles to `profiles/*.json`, preserves the default and drops `analysis_profiles` after success. A conflicting file stops migration. Move the file named in the log to a safe location before retrying.
+- To share a profile, copy its UTF-8 JSON file under a unique name and reopen the profile manager. To preserve the default, copy the entire directory with filenames intact. `profiles/default` contains the selected filename and is absent for the built-in default. Invalid JSON files are logged and skipped. Repair an invalid default or choose another before submitting API tasks.

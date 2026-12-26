@@ -2,7 +2,7 @@
 
 vodex is a self-hosted tool for personal use. Paste a YouTube livestream or replay link to get a transcript, chapters, highlights, and timestamps for moments the streamer asks viewers to clip or mark. Share your picks as an editable HTML guide.
 
-[![Chapter timeline with summaries and playback links](docs/preview.png)](GUIDE.md)
+![Chapter timeline with summaries and playback links](./docs/preview.png)
 
 ## Runtime dependencies
 

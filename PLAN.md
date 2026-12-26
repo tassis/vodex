@@ -1,208 +1,215 @@
-# vodex 最終實作企畫書
+# vodex implementation plan
 
-本文件是 vodex 工作流、資料結構、介面與驗收標準的實作依據。後續需求調整統一更新此文件。現行版本的操作方式見[使用指南](GUIDE.md)。
+This document defines the workflows, data model, interface and acceptance criteria for vodex. Update it when requirements change. See [deployment](DEPLOY.md) for installation and operation.
 
-## 1. 使用者應該能回答的三個問題
+## 1. Organize work by video
 
-1. 這部影片有哪些逐字稿？各用哪個模型，現在轉到哪裡？
-2. 每份逐字稿交給哪些模型分析？還有哪些在等、哪些失敗、哪些可以看結果？
-3. 如果想換模型，能重用哪些資料？需要重新下載嗎？
+The video page should answer three questions.
 
-以**影片**作為管理入口。**逐字稿版本**和**分析版本**分別記錄來源、設定與成果。**任務**代表排隊執行的工作，負責進度、暫停、續跑與重試。使用者不需要先建立專案或目標。
+1. Which transcripts exist, which models produced them and how far along is each one?
+2. Which analyses use each transcript? Which are waiting, failed or ready to read?
+3. What can I reuse when I switch models? Do I need another download?
 
-### 一部影片的詳情示例
+Each video owns transcript versions. Each transcript version can have multiple analyses. Versions keep their source, settings and results. Jobs track execution, progress, pauses, retries and recovery. Users can start with a URL without creating a project.
 
-以下為示意資料。模型名稱以使用者的 oMLX 掃描結果為準。
+### Example video
 
 ```text
-夜晚作業雜談台                              11:54:59
-音訊已快取 · 680 MiB                 [新增轉錄] [新增分析]
+Late-night chat                                      11:54:59
+Audio cached, 680 MiB               [New transcript] [New analysis]
 
-逐字稿 T1 · Whisper Large V3 Turbo               已完成
-  ├─ A1 · qwen4     · 雜談台剪輯                 已完成 · 12 個事件
-  └─ A2 · 文字模型 B · 雜談台剪輯                 分析中 · 精彩時刻 45 / 100 段
+T1  Whisper Large V3 Turbo                           Complete
+  A1  qwen4       Chat highlights                    Complete, 12 events
+  A2  Model B     Chat highlights                    Highlights 45/100
 
-逐字稿 T2 · Breeze ASR                          轉錄中 · 108 / 143 段
-  └─ A3 · qwen4     · 只做規則擷取               等待 T2 完成
+T2  Breeze ASR                                       Transcribing 108/143
+  A3  qwen4       Rules only                         Waiting for T2
 ```
 
-影片清單中只有一列。摘要顯示「逐字稿 1/2 完成、分析 1/3 完成、1 項等待」，展開即可看到各版本進度。不同工作的分母與耗時不同，保留各自進度，避免算成一個容易誤解的影片百分比。
+The library shows one row with one of two transcripts complete, one of three analyses complete and one waiting. Expand it to see each version's progress. Keep separate counts because the jobs have different units and durations.
 
-## 2. 操作流程
+## 2. Workflows
 
-| 使用情境 | 預期操作與結果 |
+| User action | Expected behavior |
 | --- | --- |
-| 第一次貼網址 | 沿用「自動／語音轉錄／文字稿」、預設模型與預設分析設定檔。一次送出後建立影片、轉錄任務及相依的分析任務。選「只保存逐字稿」時省略分析。 |
-| 再貼同一部影片 | 標準化 YouTube ID，忽略播放時間與網址形式。開啟既有影片，列出進度和可用成果，可直接新增版本。重複送出同一請求不重複排程。 |
-| 比較兩個語音模型 | 影片詳情選「新增轉錄」，明確指定語音模式及第二個模型。即使有現成字幕也執行指定模型。兩份稿分別顯示已完成段數、速度、剩餘時間與錯誤。 |
-| 比較兩個分析模型 | 從 A1 選「沿用設定新增分析」，沿用原設定快照，只更換判讀模型建立 A2。兩次都讀 T1，無需音訊或 ASR。 |
-| 換一種分析需求 | 從 T1 選「新增分析」，改選另一份設定檔或只調整本次設定。送出後建立獨立版本，既有結果保留。 |
-| 對尚未完成的 T2 安排分析 | 建立 A3，明確顯示「等待 T2」。即使 T1 已完成也不能代替 T2。 |
-| 同一模型再跑一次 | 顯示相同設定的既有版本，提供「查看現有版本」與「建立新版本」。主動重跑保留前一版，失敗續跑則沿用原版本與檢查點。 |
+| Submit a new URL | Choose automatic detection, audio transcription or captions. Use the default models and profile unless overridden. Create the video, transcription and dependent analysis together. Transcript-only mode skips analysis. |
+| Submit the same video | Normalize the YouTube ID across URL formats and playback offsets. Open the existing video with its progress and results. A repeated request ID must not schedule duplicate work. |
+| Compare speech models | Add a transcript in audio mode and select a second model. Run it even if captions exist. Show completed chunks, speed, estimated time remaining and errors separately. |
+| Compare analysis models | Copy A1's settings into A2, changing only the analysis model. Both read T1 without audio or another transcription. |
+| Change analysis criteria | Start a new analysis from T1 with another profile or one-time settings. Keep earlier results. |
+| Schedule A3 before T2 finishes | Show that A3 is waiting for T2. A completed T1 cannot satisfy that dependency. |
+| Run the same settings again | Offer the existing result and the option to create a new version. Resume a failed job from its own checkpoints. |
 
-使用者可逐次新增不同模型的轉錄或分析任務。每個分析只指定一份逐字稿，避免選兩個轉錄模型及兩個分析模型就自動產生四筆分析。批次勾選與逐句差異比對列為後續擴充。
+Each analysis has exactly one source transcript. Only schedule the combinations the user selects. Batch selection and line-by-line comparisons are future work.
 
-### 伺服器設定與共用範圍
+### Server settings and access
 
-首次開啟時先進入瀏覽器設定頁。伺服器產生一次性設定碼，透過終端機連結或資料目錄的 `setup.token` 取得。必須填妥 oMLX 的 endpoint、secret 與 admin 密碼才會開啟工作台及背景佇列。已完成的設定會沿用。
+On first launch, show a browser setup page. The terminal link and `setup.token` provide the one-time token. Require an oMLX endpoint, secret and administrator password before opening the workspace and queue. Reuse existing settings.
 
-管理者透過資料目錄的 `config.json` 或 `--config` 指定的檔案設定 oMLX 位址、Secret、預設模型和共用音訊保留筆數。`init-config` 產生權限 `0600` 的本機設定且保留既有檔案。新欄位 `endpoint`、`secret` 相容舊欄位 `base`、`key`。執行檔不包含部署環境的連線資料。Go 服務啟動時驗證並載入，重啟後套用變更。工作台可查詢設定狀態、預設模型與保留筆數，使用者可掃描模型、為任務選模型、管理分析設定檔。初始化完成後，Web API 不提供修改伺服器設定或指定測試端點的操作。網頁與連線錯誤訊息不顯示 oMLX 位址和金鑰。
+Read `config.json` from the data directory or the path supplied by `--config`. `init-config` creates a mode `0600` file and preserves existing files. Accept legacy `base` and `key` as aliases for `endpoint` and `secret`. Validate settings at startup and apply changes on restart. Keep deployment credentials out of the binary.
 
-服務預設監聽本機，支援設定監聽 IP、埠號及額外網域。本機與對外服務皆須登入。可用 `set-password` 預先設定或重設共用帳號 `admin` 的密碼。工作台以登入表單和 HttpOnly Cookie 驗證，API 也接受 HTTP Basic 帳密。工作台共用任務與資料，不區分角色。
+The UI can show connection status, default models and retention count. Users can rescan models, select them per job and manage profiles. After setup the API cannot change server settings or test arbitrary endpoints. Keep the oMLX address and secret out of the UI and connection errors.
 
-### 分析設定檔（Profile）
+Listen on loopback by default. Support a configurable listener, port and additional hostnames. Require authentication locally and remotely. `set-password` sets or resets the shared `admin` account. Browser login uses an HttpOnly cookie. Administrators can also use HTTP Basic authentication. All administrators share the same jobs and data.
 
-一份設定檔保存一組可重用的判讀規則。自訂設定檔放在 `profiles/`，每份一個 JSON，儲存時更新原檔。檔案不保留版本號或修訂紀錄。預設選擇獨立保存，方便跨主機分享單份規則。任務建立時將分析設定快照保存在 SQLite。使用者在貼網址或從逐字稿新增分析時選擇設定檔，送出前可展開檢視。**設定檔決定要找什麼，判讀模型另選**，方便固定規則比較模型。語音轉錄模型與音訊保留設定由各自的流程管理。
+### Analysis profiles
 
-每份 Profile 可填一段自由文字的共用 Prompt（`sharedPrompt`），讓章節、精彩時刻、規則擷取、對話及潤飾共用人名、背景與用詞偏好。每次分析依任務快照套用共用指示及專屬規則。保留逐字稿、引用原文與時間定位。
+Store each custom profile as one JSON file in `profiles/`. Update it in place without a revision history. Keep the default selection in a separate file so individual profiles are portable. At submission, save a complete settings snapshot in SQLite.
 
-在「事件分析 → 管理分析設定檔」提供新增、複製、編輯、設為預設與刪除。出廠預設「標準分析」隨執行檔提供，管理介面與 API 均禁止覆寫或刪除。可複製自訂、改選其他預設，再隨時切回內建版。升級保留自訂設定檔與既有預設選擇。內建版預設啟用三項、章節採標準細緻度。使用者可只開啟需要的項目。若三項皆關閉，提示改選「只保存逐字稿」。一次性修改只套用本次，按「另存設定檔」才建立可重用的設定。
+Let users inspect and choose a profile when submitting a URL or analyzing a transcript. Choose the language model independently to compare models against fixed rules. The transcription and audio retention workflows own their respective settings.
 
-| 分析項目 | 設定檔可調整的內容 | 結果呈現 |
+Use the optional `sharedPrompt` to supply names, background and wording preferences for chapters, highlights, rule extraction, chat and polishing. Combine it with section instructions from the job snapshot. Preserve the source transcript, quotations and timestamps.
+
+Manage profiles in the event analysis page. Support creation, copying, editing, default selection and deletion. Protect the built-in standard profile against deletion and overwriting in both the UI and API. Allow copying it or returning to it later. Preserve custom profiles and default selection across upgrades.
+
+The built-in profile enables all three sections with standard chapter detail. Users can disable sections independently. If none remain, suggest transcript-only mode. Keep one-time overrides local to the job unless the user saves a reusable profile.
+
+| Section | Settings | Results |
 | --- | --- | --- |
-| 規則擷取 | 自由新增、編輯、移除或停用規則。以一句情境描述作為規則及標籤，可調整顏色和前後文分鐘數，選填補充條件與預篩關鍵字。發言者不限身分 | 多標籤、發言原句、摘要、原因、建議剪輯起訖，可按標籤篩選與匯出 |
-| 精彩時刻 | 內建判讀規則，可補充偏好的事件類型與收錄門檻 | 事件標題、時間範圍、摘要及值得記錄的原因 |
-| 章節時間軸 | 可選粗略、標準、詳細，亦可補充分章需求 | 按時間排列的章節標題、起訖時間、內容摘要與原片連結 |
+| Rule extraction | Add, edit, remove or disable rules. Each scenario supplies a label, color, minutes of context on either side, optional instructions and optional keywords. Any speaker can qualify. | Multiple tags, source quotation, summary, rationale, suggested clip boundaries, filtering and export by tag |
+| Highlights | Event preferences and inclusion threshold | Title, time range, summary and reason to revisit |
+| Chapters | Coarse, standard or detailed coverage with optional instructions | Chronological titles, start and end times, summaries and playback links |
 
-章節依話題轉換分界，粗略約 20～30 分鐘、標準約 5～15 分鐘、詳細約 1～5 分鐘。時長僅作參考。分析時跨分段合併同一話題，形成連續的內容索引。原始逐字稿有缺口時明確標示。點開事件時按時間範圍查找相關章節，跨章事件可連到涵蓋的各章。
+Split chapters at topic changes. Aim for 20–30 minutes at coarse detail, 5–15 at standard and 1–5 at detailed. Treat durations as guidance. Merge continuous topics across chunk boundaries, mark transcript gaps and link each event to every chapter its time range covers.
 
-**設定檔示例「雜談台剪輯」**
+#### Example profile for a chat stream
 
-- 「剪輯請求」使用全文語意分析，讀取發言前 3 分鐘及後 2 分鐘。自訂 Prompt 範例如下。
+- Use full semantic analysis for clip requests, with three minutes before and two minutes after each request. Include requests to make Shorts or highlights, even an indirect request such as “save that bit” when the context is clear. Exclude quoted chat messages, discussions of other videos and withdrawn requests. Summarize what to save and mark uncertain speakers as unknown.
+- Detect direct and indirect requests from whoever is hosting, including substitutes, to record timestamps for later viewing. Exclude ordinary questions about the time, duration or clipping alone. Keep both tags when the speaker requests both actions.
+- Prefer surprising reversals, funny exchanges and unusual stories at the standard highlight threshold.
+- Use detailed chapters to recover the surrounding topic.
 
-  > 找出任何參與者交代小編剪成 Short 或做精華的發言。「這段幫我留著」若上下文清楚指向剪輯也要收錄。排除單純念聊天室留言、討論別人的影片及後來撤回的要求。摘要說明想保留哪件事，無法確認發言者時標記為未知。
+#### Matching and evidence
 
-- 「主播希望能幫忙紀錄時間點」涵蓋當下主持者（含代班）直接或間接要求標記片段以便回看。排除單純詢問鐘點、時長或只要求剪片。兩種請求同時出現時保留兩個標籤。
-- 精彩時刻優先收錄意外反轉、爆笑互動與難得的故事，收錄門檻採標準。
-- 章節時間軸採詳細，方便從一段發言回查當時的話題。
+The engine handles chunking, source alignment, output formatting, deduplication and validation. New rules and the built-in profile default to semantic analysis of the whole transcript. Evaluate every section even when no keywords match. Account for paraphrases and transcription errors while requiring supporting quotations.
 
-使用者只需描述判讀需求。系統負責分段、時間戳與原文對齊、輸出格式、跨段去重及結果驗證。全文模式需涵蓋所有逐字稿區段，即使沒有命中關鍵字也要判讀。
+Suggested or custom keywords can reduce inference work at the risk of missing paraphrases. Embedded OpenCC normalizes Chinese character variants for keyword matching and chat retrieval. Normalize case and character width for comparisons only. Keep source text, model input and quotations intact.
 
-新規則和內建設定檔預設使用全文語意判讀。模型依照上下文分辨不同說法與可能的語音辨識誤字，仍須以原句為證。可選用建議關鍵字或自行填寫。預篩可降低推論量，也可能漏掉字面未命中的片段。內嵌 OpenCC 將規則關鍵字與候選文字、對話提問與檢索內容轉為一致字形，並統一英文字母大小寫及全半形。只轉換比對用文字，原始逐字稿、模型輸入與引用維持原樣。分析引擎第 3 版開始使用此比對方式，第 4 版支援只填情境，提供逐句相對秒數協助模型區分不同時刻的相似請求。舊版快照續跑維持既有的區段順序及提示。
+Engine v3 introduced normalized matching. Version 4 accepts a scenario alone and provides relative seconds to distinguish similar requests at different times. Preserve the prompts and chunk ordering of older snapshots on resume.
 
-規則擷取每份設定檔最多 40 條規則。規則的關鍵字只篩選候選區段，每段最多合併六條規則送模型判讀，同一句可標記多條。舊版指令分析保留原有處理方式與快照。
+Allow up to 40 rules per profile. Keywords select candidate sections. Send at most six applicable rules per batch. A single utterance may match several rules. Preserve the legacy command workflow for its existing snapshots.
 
-### 對話分析
+### Chat and revisions
 
-送出對話和潤飾要求時，顯示正在等待的模型和經過秒數，成功或失敗時結束等待狀態。批次修正可直接比對整版標題、摘要、收錄原因並預覽差異，不經模型，保持引用、標籤及時間。每次套用只從指定的來源和草稿建立一個新版本。每份逐字稿可指定一個優先顯示的定稿，記錄於 `final_analyses`，可切換及取消。
+For completed analyses, let users choose a model and focus on an event or time range. Retrieve relevant chapter, event and transcript lines for general questions. Display source quotations and the number of lines covered. Use the last six turns as context. All users share the conversation. For whole-stream extraction, turn the request into a rule for one-time use or save it to a new or existing profile. Use the normal queue for full analysis.
 
-第 6 版分析引擎以自然的台灣繁體中文撰寫時間軸，標題指出具體情節，摘要用一至兩句話交代當時發生的事。避免重述前章、羅列人名、混用普通英文和臆測說話者。已排程的分析維持原提示詞。
+Show the model and elapsed wait time while chat or polishing is pending. Clear the indicator on success or failure. The model may suggest adding a chapter or highlight, modifying an event or removing one. Validate cited line numbers and reconstruct times from the transcript. Let users inspect the changes and apply or discard the draft.
 
-完成後可從單筆章節或事件帶入對話，針對該片段潤飾標題與摘要。顯示引用原句與修改前後對照，使用者確認後另存分析版本。此操作不改動時間軸範圍、原句、標籤或其他事件。
+Polishing changes only the selected title and summary. Show the original quotation and a before-and-after comparison. Preserve time ranges, quotations, tags and all other events. Batch corrections can preview replacements across titles, summaries and rationales without model inference.
 
-已完成的分析可選擇模型、帶入事件或選定時間區間。一般問題從章節、事件及逐字稿選取相關行，顯示引用原句與涵蓋句數。對話使用最近六輪脈絡，整段對話由所有使用者共用。整場擷取需求可整理成新規則，選擇一次性使用、儲存至既有或新設定檔。全文分析走原有工作佇列。
+Apply each draft at most once. Create a new analysis from the selected source and draft using the same transcript. Preserve older results and queued snapshots. Store one optional preferred analysis per transcript in `final_analyses`. Allow changing or clearing the selection.
 
-模型可以提議新增精彩時刻或章節、修改已存在的事件、移除事件。伺服器核對原句行號並以逐字稿還原時間。使用者檢視差異、確認套用後，以同一份逐字稿建立新的分析版本。每份草稿只套用一次，也可捨棄。舊結果與排程中的設定快照不受影響。
+Engine v6 writes natural Taiwanese Traditional Chinese. Give titles a specific subject and summarize what happened in one or two sentences. Avoid repeating the previous chapter, listing names, unnecessary English and guessing speaker identities. Keep existing jobs on their original prompts.
 
-## 3. 四個頁籤
+## 3. Workspace
 
-| 頁籤 | 主要畫面 | 主要操作 |
-| --- | --- | --- |
-| Dashboard／工作總覽 | 先顯示音訊／字幕、語音轉錄、直播追錄、規則擷取、精彩時刻、章節時間軸六類進度。再提供貼網址、匯入字幕、直播追錄、任務佇列及近期完成 | 點類別篩選任務，點進任務查看片段、錯誤、重試倒數，暫停或續跑，回到所屬影片 |
-| 影片庫 | 每部影片一列，顯示縮圖或標題、時長、逐字稿及分析數量、音訊狀態。詳情依逐字稿列出分析 | 新增轉錄、新增分析、查看進度、固定或釋放音訊 |
-| 逐字稿庫 | 依影片、來源、模型搜尋已保存的版本。顯示版本編號、模型、句數與時長 | 切換版本、讀全文、搜尋原句、跳回原片、下載 VTT、建立分析 |
-| 事件分析 | 影片 → 逐字稿版本 → 分析版本。頁首顯示設定檔、判讀模型及設定快照。分頁顯示規則擷取、精彩時刻、章節時間軸 | 管理分析設定檔，展開摘要、原句、前後文和時間連結，切換版本、複製與匯出 HTML 或 CSV |
-
-工作總覽頁首依任務統計執行中、等待、失敗與暫停。各類別的「已完成 / 總數」依尚未從總覽移除的任務逐項計算，每個任務可出現在多個類別。自動模式確定使用語音後才計入語音轉錄。重新判讀只計分析，停用的項目不計入分母。分析依各項實際完成狀態計數，沒有找到事件也算完成。直播顯示追錄時間與復播狀態，未知長度時不估算百分比。
-
-**進度呈現**
-
-- 下載與字幕取得顯示目前階段。語音轉錄顯示已保存段數／總段數、已處理片長、實測倍速與估計剩餘時間。長片仍可邊跑邊讀已完成的段落。
-- 每個啟用項目分別顯示狀態及進度。規則擷取顯示已處理批次／總批次，舊版關鍵字模式顯示已判讀指令／候選數。預設開啟第一個已啟用的分頁。未啟用、處理中、失敗與完成後零筆結果須明確區分。
-- 比較模型時，可切換同一影片的 T1、T2，或固定 T1 切換 A1、A2。頁首始終顯示來源逐字稿、模型及分析設定。切換相同時間軸的版本時保留目前播放時間。
-- 快取狀態放在影片與任務詳情。從舊的音訊庫、轉錄進度或判讀結果書籤進入時，導向對應影片、任務或版本。
-
-### HTML 補檔指南
-
-按分析版本產生可離線閱讀的單檔 HTML，提供預覽與下載，支援整份分析或目前篩選清單。章節優先，另列精彩時刻、規則事件，支援搜尋、依小時篩選、收合摘要及從 YouTube 指定秒數播放。只匯出已完成的類別。無原片連結時保留相對時間。逐字稿、模型和對話記錄不隨檔案交付，僅含所選事件的必要資料和原句。
-
-指南提供離線留言草稿。可跨清單勾選片段，另行修改時間、標題、分類與摘要，支援手動新增、合併、復原、依時間排序及分組預覽。使用者可複製留言，或另存包含原始分析與草稿的單一 HTML 繼續編輯。編輯不需要平台帳號，不回寫分析版本，也不自動發表留言。
-
-## 4. 資料與任務設計
-
-沿用 Go、SQLite、Svelte、TypeScript、單一執行檔部署和 oMLX API。FFmpeg 和 Node.js 使用自訂絕對路徑或系統 PATH。yt-dlp 由 Web 健檢或 CLI 手動安裝與更新，安裝前可使用系統版本。右上角「環境健檢」與命令列共用版本和路徑檢查。下表是邏輯關係，實際資料表採增量遷移。
-
-| 資源 | 建議落點 | 保存內容與關聯 |
-| --- | --- | --- |
-| 影片 | `videos` | 來源、YouTube ID、標題。直播以追錄場次識別，換網址復播仍屬於同一場 |
-| 逐字稿版本 | `transcript_versions` | 所屬影片、來源任務、實際來源與發布後的內容 ID |
-| 聲音線索 | `audio-events/<指紋>.json.gz` | 與 VAD 平行分析原始音訊。存檔及直播按錄音時間記錄反應。Profile 判讀參考反應及前後文，原稿、VTT 不含模型標記。 |
-| 逐字稿內容 | `transcripts` 與 `transcripts/<指紋>.json.gz` | 資料庫僅存索引和摘要資訊。完整文字、時間戳與詞級定位由檔案保存，同片相同內容可以共用 |
-| 分析設定檔 | `profiles/*.json`、`profiles/default` | 規則內容與預設檔名。內建版由執行檔提供 |
-| 分析版本 | `analyses`、`final_analyses` | 每次分析指向確切的逐字稿版本。每個版本有自己的定稿選擇 |
-| 對話與草稿 | `chat_turns` | 提問、回答、引用、修改提案及套用狀態。修訂後的分析共用來源逐字稿 |
-| 執行任務 | `jobs`、`job_progress` | 模型設定快照、狀態、重試、直播銜接與分項進度。`job_sources` 檢視表由版本關聯取得來源 |
-| 分析事件 | `events` | 每個分析依序保存事件，異動和判讀進度一併提交。清單計數從事件表取得 |
-| 續跑資料 | `work/<任務 ID>/` | 匯入字幕、暫存音訊、分段辨識與未完成判讀的暫存。工作完成後清理 |
-| 音訊快取 | `recordings` 與 `recordings/` | 資料庫保存索引與保留順序，檔案依保留規則清理 |
-
-每份逐字稿版本只有一部所屬影片，每次分析只有一份來源版本。版本在排程時即有自己的 ID。建立分析時保存套用本次調整後的完整設定，包含自訂 Prompt、內建提示詞版本及各項參數。排隊、重試、重啟後續跑與歷史檢視均使用這份快照。編輯或刪除設定檔不影響既有任務與結果。API Secret 只留在伺服器設定。
-
-### 任務如何銜接
-
-1. **建立**。同一交易建立或取得影片、建立 T1 及轉錄任務；若啟用分析，同時建立 A1 與等待中的分析任務。請求識別碼防止雙擊或網路重送重複建單。
-2. **取得來源**。轉錄任務負責字幕取得、快取查找與必要的音訊下載。相同影片多個轉錄任務共用可用音訊。沿用每 5 分鐘分段、邊界重疊 4 秒及逐段保存。
-3. **發布逐字稿**。先將逐字稿壓縮寫入暫存檔並原子改名，再以一次 SQLite 交易建立索引、綁定版本、標記轉錄完成，並將所有等待該版本的分析轉為可執行。交易提交後才釋放工作音訊。重啟時檢查遺漏的相依狀態，避免重複建單。
-4. **分析**。一般分析讀取指定版本的完整逐字稿，直播分段分析讀取該版本已保存的片段，兩者都按快照執行已啟用項目。啟用章節時先建立索引，可將相關章節摘要作為事件判讀的補充，原句與時間仍以逐字稿為準。未啟用章節或章節失敗時，其他項目仍可直接使用逐字稿。分項保存進度、結果與錯誤，已完成的項目可先查看。所有啟用項目完成後才標記整份分析完成。
-5. **調度**。直播追錄、直播判讀、存檔轉錄及一般判讀分開排程，各自按建立順序挑選可執行的任務。等待後文不占工作名額。兩種佇列判讀每次共用一個請求名額，重試退避時釋放。直播語音辨識優先，已送出的請求可正常結束。
-6. **直播分段**。開播時可選只轉錄，或每 10、15、20 分鐘更新一次分析。依已保存的時間及各規則需要的後文決定可分析範圍，至少等 2 分鐘，斷線不計入後文。章節與精彩時刻參考前 3 分鐘及後 2 分鐘，同一句的事件只由焦點所屬區段收錄。等待期間保留可查閱的結果，追錄和判讀分開顯示時間。發布時沿用已完成區段並補完尾段。
-
-### 失敗、續跑與刪除
-
-| 情況 | 行為 |
+| Tab | Content and actions |
 | --- | --- |
-| 轉錄暫停或失敗 | 保留音訊與已完成段落，相關分析顯示等待原因。其他稿及其分析照常處理 |
-| 可恢復的模型錯誤 | 沿用每段／每筆最多重試 3 次，間隔 3、10、30 秒。重試用盡後可手動續跑。金鑰錯誤直接提示修正 |
-| 分析部分失敗 | 保留其他項目的結果與已完成區段，僅續跑失敗項目缺少的步驟。若變更規則或模型則建立新版本，無需重新轉錄或下載 |
-| 服務重啟 | 依持久化的版本與檢查點續跑。手動暫停項目保持暫停。不得把等待相依版本的任務直接排入執行 |
-| 清除已完成任務 | 僅清理任務及可移除的檢查點，保留影片、已發布逐字稿與分析結果 |
-| 刪除版本 | 有下游分析或等待任務時先列出依賴，避免刪除來源造成孤立結果。刪除單一分析不影響其他版本，共用內容於最後一份引用解除後才可回收 |
+| Dashboard | Show progress for source retrieval, ASR, live capture, rule extraction, highlights and chapters. Submit a URL, import subtitles, follow a live stream or inspect the queue and recent results. Filter by category, inspect chunks and retries, pause, resume or open the video. |
+| Videos | Show one row per video with title or thumbnail, duration, version counts and cache status. Group analyses by transcript. Start a new version, inspect progress, pin or release audio. |
+| Transcripts | Search by video, source or model. Show version, model, line count and duration. Switch versions, read and search text, open the original video, download VTT or start analysis. |
+| Event analysis | Navigate from video to transcript to analysis. Show the profile, model and settings snapshot. Browse rules, highlights and chapters. Manage profiles, inspect quotations and context, switch versions, copy results and export HTML or CSV. |
 
-### 人聲偵測與逐字稿品質
+### Progress
 
-本機內嵌 Silero VAD v6，在存檔轉錄與直播追錄送出音訊前偵測人聲，略過長段非語音區間。每次送出的片段保留原始起點，句子和字詞時間戳均換算回影片或追錄時間。排程時保存人聲偵測開關，續跑時沿用該任務的設定。使用字幕或重用逐字稿不執行 VAD。
+- Count running, waiting, failed and paused jobs. Each category counts completed and total work across jobs still visible on the dashboard. One job may count in several categories. Count automatic ASR only after the audio path is chosen. Reanalysis contributes only to enabled analysis sections. A completed search with zero results counts as complete.
+- Show download progress, subtitle retrieval stage, saved chunks, processed duration, measured transcription speed and estimated remaining time. Make committed chunks readable during long runs. For live streams, show elapsed capture and reconnect status. Omit percentages when duration is unknown.
+- Track each enabled section independently. Show processed batches for rule extraction and judged candidates for legacy keyword mode. Distinguish disabled, running, failed and empty results. Open an enabled section with available results. Keep completed live chapters visible while waiting for more context.
+- When switching T1 and T2 or A1 and A2, keep the source, model and settings visible. Preserve playback position on the same timeline. Show cache status in job and video details. Redirect legacy bookmarks to the corresponding video, job or version.
 
-逐字稿庫依字詞時間戳過度集中與連續重複的情況標示疑似轉錄幻覺，支援隱藏。保留完整原文及 VTT，第 5 版分析引擎與對話讀取逐字稿時略過標記行。既有分析結果不變。
+### Offline HTML guide
 
-## 5. 音訊生命週期
+Preview or download a standalone HTML guide for one analysis or a filtered selection. Include completed sections only. Lead with chapters and list highlights and rule matches separately. Support search, hourly filters, collapsible summaries and timestamped YouTube playback. Preserve relative times when no video URL exists. Include selected events and relevant quotations. Omit full transcripts, model settings and chat history.
 
-- 預設保留最近 **1 筆**已完成轉錄使用的音訊，由管理者在 `config.json` 調整筆數，0 表示關閉自動保留。固定保留的音訊另計，既有固定項目沿用。
-- 轉錄中、已排隊重用、已暫停或失敗待續跑的任務各自保有可讀的工作檔。共用同一檔案不重複計算快取筆數。
-- 將自動清理時機從「新音訊下載後」調整到「完整逐字稿提交成功後」。釋放轉錄工作檔無需等待分析完成。若清理失敗，保留逐字稿完成狀態並提示清理問題。
-- 已釋放音訊時，新增語音轉錄顯示「需重新下載」。原片已不可用時仍能閱讀逐字稿及新增分析。字幕匯入與直播追錄不產生存檔音訊快取。
+Let readers select items across lists, edit timestamps, titles, categories and summaries, add entries, merge, undo, sort and preview grouped comments. They can copy a comment or save the original analysis and draft together in a new HTML file. Editing works without a platform account. It leaves the server unchanged and never publishes comments automatically.
 
-### 自動化提交與匯出
+## 4. Storage and scheduling
 
-- 由外部工具提供網址和排程。部署者以 `vodex api-key generate` 產生獨立的 Bearer 金鑰，可即時輪替或撤銷。共用金鑰授權提交任務、查詢全部任務、下載 HTML 和讀取 OpenAPI。
-- 呼叫端以 `POST /api/tasks` 提交單一公開 YouTube 存檔網址，使用伺服器模型和預設分析設定檔。建立轉錄、判讀和 `task_runs` 關聯時共用一次交易。
-- 回傳 HTTP 202、任務 ID 與查詢路徑。`GET /api/tasks/{id}` 提供當前階段、進度和失敗訊息。完成且有事件後，`htmlUrl` 指向 `GET /api/tasks/{id}/guide.html`。重判和修訂保留首次分析連結。
+Ship a Go server with an embedded Svelte and TypeScript UI, SQLite and an oMLX client. Resolve FFmpeg and Node.js from configured absolute paths or the service account's `PATH`. Manage yt-dlp through the web tool check or CLI. Fall back to the system installation until a managed copy exists. Share path and version checks between both interfaces.
 
-### 套件分工
+| Resource | Storage | Relationship |
+| --- | --- | --- |
+| Video | `videos` | Source, YouTube ID and title. A live session can continue under a new URL. |
+| Transcript version | `transcript_versions` | Parent video, producer job, actual source and published content ID |
+| Audio cues | `audio-events/<fingerprint>.json.gz` | Process original audio alongside VAD. Record reactions on the recording timeline. Analysis can consider cues with surrounding text. Keep model annotations out of source transcripts and VTT. |
+| Transcript content | `transcripts` and `transcripts/<fingerprint>.json.gz` | SQLite holds metadata. Files hold text, timestamps and word alignment. Identical content for a video can be shared. |
+| Profile | `profiles/*.json`, `profiles/default` | Custom rules and selected filename. The executable supplies the built-in profile. |
+| Analysis | `analyses`, `final_analyses` | Each analysis refers to one exact transcript version with its own preferred result. |
+| Chat and drafts | `chat_turns` | Questions, replies, citations, proposals and application status |
+| Job | `jobs`, `job_progress` | Model snapshot, state, retries, live continuity and section progress. The `job_sources` view resolves dependencies. |
+| Event | `events` | Ordered results per analysis. Commit changes with progress and derive counts from stored events. |
+| Checkpoints | `work/<job-id>/` | Imported subtitles, temporary audio, recognized segments and unfinished analysis. Clean up after completion. |
+| Audio cache | `recordings` and `recordings/` | SQLite tracks files and retention order. Retention rules govern file cleanup. |
 
-- `cmd/vodex` 放置程式入口與 Cobra 子指令。`internal/server` 組裝設定、模型供應商、應用服務與背景工作。`internal/api` 以 chi 管理工作台路由，以 humachi 提供自動化端點及 OpenAPI 定義。
-- `internal/app` 管理佇列、執行時段、直播接續、重試、音訊保留與逐字稿發布。`internal/service/` 下的 `captions`、`transcription`、`analysis`、`profile`、`chat`、`library` 各自處理字幕選擇與解析、語音轉錄、事件判讀、分析規則、對話修訂和逐字稿庫。`internal/domain` 定義共用型別，包含字幕行 `Cue` 與詞級時間戳 `Word`。
-- `internal/provider` 定義影片來源、字幕下載與模型推論介面。`internal/provider/youtube` 透過 yt-dlp 取得影片資訊、字幕、音訊和直播串流網址。`internal/provider/omlx` 負責 oMLX 的 HTTP 請求、授權與錯誤分類。模型 ID 由每次任務傳入，服務啟動時才將本機設定中的密鑰交給供應商。
-- `internal/prompt` 管理模型提示詞及出廠規則。`internal/export` 使用 `assets/guide/` 的 HTML、CSS 和 JavaScript 產生離線指南。Svelte 工作台維持在 `web/`。
+Allocate version IDs when scheduling. Save the full effective settings, custom prompts, built-in prompt version and parameters. Use the same snapshot for queued work, retries, restarts and history. Changing or deleting a profile must leave earlier jobs and results intact. Keep the API secret in server configuration only.
 
-## 6. 資料格式與交付
+### Job lifecycle
 
-- 新版從 `marker.sqlite` 建立空白工作台。沿用伺服器設定和密碼，略過舊資料庫、舊工作目錄和舊音訊。自訂分析設定檔由使用者在新版建立。
-- `internal/store/migrations/` 保存 goose 結構版本，隨執行檔內嵌。主要任務和版本查詢由 `internal/store/queries/` 經 `sqlc generate` 產生 Go 程式碼。
-- 逐字稿發布前只顯示進度已提交的分段。發布後依時間從共用稿取得分頁。刪除一個版本時，仍由其他版本引用的內容會保留。
-- 備份和搬移須停機並保留完整資料目錄。Linux x86-64 交付包只含執行檔、部署文件及檢查碼。
+1. In one transaction, find or create the video, allocate T1 and its transcription job, and optionally create A1 with a waiting analysis job. Deduplicate resubmissions by request ID.
+2. Resolve subtitles, cached audio or a new download. Reuse available audio across jobs for the same video. Save progress after each five-minute chunk with four seconds of overlap at boundaries.
+3. Write the compressed transcript to a temporary file and rename it atomically. In one SQLite transaction, index it, attach it to the version, complete transcription and release all analyses waiting for that version. Release working audio after commit. Reconcile dependencies at startup without duplicating jobs.
+4. Read the complete selected transcript for archives and committed segments for live analysis. Build chapters first when enabled. Related chapter summaries can inform event decisions. Derive quotes and timing from transcript lines. If chapters are disabled or fail, other sections can continue from the transcript. Save results, progress and errors by section. Mark the analysis complete once every enabled section finishes.
+5. Schedule live capture, live analysis, archive transcription and regular analysis independently in creation order among runnable jobs. Waiting for context consumes no worker slot. Both analysis queues share one inference slot and release it during retry delays. Prioritize live speech recognition while letting in-flight requests finish.
+6. Offer transcript-only live capture or analysis every 10, 15 or 20 minutes. Use saved recording time and each rule's required following context. Wait for at least two minutes of actual coverage, excluding outages. Chapters and highlights use three preceding and two following minutes. Assign each event to the segment containing its focus line. Preserve visible results while waiting, show capture and analysis times separately and finish the remaining tail on publication.
 
-## 7. 上線前驗收清單
+### Failures, recovery and deletion
 
-- [ ] 同一影片貼入兩種 YouTube 網址，影片庫仍只有一列。一般使用者一次送出即可從轉錄走到事件結果。
-- [ ] 同片建立 T1、T2，兩個語音模型即使輸出完全相同的時間戳與文字，仍能辨識各自版本。兩者共用可用音訊時只下載一次。
-- [ ] T1 交給兩個模型建立 A1、A2，T2 另建 A3。只建立指定的三筆分析，切換版本不串稿、不覆寫舊結果。
-- [ ] 套用同一設定檔建立兩次分析，第二次只修改本次偏好。確認原設定檔及第一次結果未變。編輯或刪除設定檔後，等待逐字稿的任務及重啟後的重試仍使用原快照。
-- [ ] 在未含預設關鍵字的逐字稿中安排「這段幫我留著」。驗證全文模式會送出這段內容，且能依自訂規則區分主播交代與念留言。
-- [ ] 只開章節時可直接產生時間軸，不需輸入 Prompt。測試三種細緻度、跨段話題及逐字稿缺口。只開規則擷取時不呼叫章節分析。
-- [ ] 三項皆開啟時模擬章節失敗，確認另外兩項仍可完成並檢視。重試章節時不重跑已完成的事件判讀。
-- [ ] 模擬 T2 在第 109 段失敗。前三次自動重試用盡後保留 108 段，A3 等待 T2。T1、A1、A2 可正常使用。手動續跑從第 109 段開始。
-- [ ] 在逐字稿提交及分析排程交界重啟，確認沒有漏排或重複分析。分析中途失敗再續跑，ASR 與下載請求數均不增加。
-- [ ] 確認舊版設定與測試連線寫入請求遭拒。驗證掃描只使用啟動設定，連線失敗時不回傳位址與 Secret。
-- [ ] 分別測試快取設定 0、1、2 筆、固定保留與手動釋放。刪除快取後，既有逐字稿仍可新增分析。
-- [ ] 驗證字幕匯入、直播中斷復播、文字搜尋、事件上下文、VTT／HTML／CSV 匯出及舊連結。
-- [ ] 使用模擬 oMLX 和隔離的 SQLite 副本測試，執行前端型別檢查與建置、Go 測試及靜態檢查，最後用內嵌前端的單一執行檔做瀏覽器驗收。
+| Condition | Expected behavior |
+| --- | --- |
+| Transcription pauses or fails | Keep audio and completed chunks. Show the waiting reason on dependent analyses. Other versions remain usable. |
+| Recoverable inference error | Retry each chunk or decision up to three times after 3, 10 and 30 seconds. Allow manual resume afterward. Prompt immediately for credential errors. |
+| Partial analysis failure | Keep completed sections and resume missing steps. Changing models or rules creates a new analysis using the same transcript. |
+| Service restart | Resume from persisted checkpoints. Preserve manual pauses and unresolved dependencies. |
+| Clear a completed job | Remove disposable job state and checkpoints while retaining the video, published transcripts and analyses. |
+| Delete a version | Identify downstream analyses and waiting jobs first. Prevent orphaned results. Remove shared content only after its final reference disappears. Deleting one analysis leaves the others intact. |
+
+### Speech detection and transcript quality
+
+Use embedded Silero VAD v6 before archive and live ASR to skip long stretches without speech. Preserve each segment's starting offset and map sentence and word timestamps back to the video or recording timeline. Snapshot the VAD option at submission and reuse it on resume. Skip VAD for existing captions and reused transcripts.
+
+Flag suspicious repetitions and unusually concentrated word timings in the transcript library. Let users hide these lines while keeping the full original and VTT intact. Starting with engine v5, analysis and chat skip flagged lines. Keep historical results unchanged.
+
+## 5. Audio retention and integration
+
+Keep the most recent completed recording by default. Set `retainAudio` in `config.json` to change the count or use zero to disable automatic retention. Pinned recordings remain separate. Count a shared file only once.
+
+Active, queued reuse, paused and resumable failed jobs must retain readable work files. Prune after the full transcript commits. Audio can be released before analysis finishes. If cleanup fails, report the problem and keep the transcript complete.
+
+When a new transcription needs a fresh download, indicate that on the video page. Existing transcripts remain readable and analyzable even when the original video disappears. Subtitle imports and live capture do not create archive cache entries.
+
+### Submission and export API
+
+External tools supply URLs and scheduling. Use `vodex api-key generate` to issue a shared Bearer key for submission, status queries, HTML downloads and OpenAPI access. Rotation and revocation take effect immediately.
+
+Accept a single public YouTube archive URL at `POST /api/tasks`. Use server defaults and the selected default profile. Create transcription, analysis and the `task_runs` link in one transaction. Return HTTP 202, a task ID and status path. `GET /api/tasks/{id}` reports phase, progress and errors. Once analysis finishes with events, `htmlUrl` points to `GET /api/tasks/{id}/guide.html`. Preserve the original analysis link through reanalysis and revisions.
+
+### Package ownership
+
+- `cmd/vodex` contains the entry point and Cobra commands. `internal/server` connects configuration, providers, services and workers. `internal/api` uses chi for the workspace and humachi for automation and OpenAPI.
+- `internal/app` coordinates scheduling, live continuity, retries, audio retention and transcript publication. `internal/service/` separates captions, transcription, sound detection, analysis, profiles, chat and library operations. `internal/domain` defines shared types including `Cue` and `Word`.
+- `internal/provider` defines source, caption and inference interfaces. The YouTube provider uses yt-dlp for metadata, captions, audio and live URLs. The oMLX provider owns HTTP calls, authorization and error classification. It receives the secret at startup and model IDs per job.
+- `internal/prompt` assembles prompts and factory rules from localized assets. `internal/export` renders offline guides with HTML, CSS and JavaScript from `assets/guide/`. The Svelte UI lives in `web/`.
+
+## 6. Data format and delivery
+
+Use `marker.sqlite` for a new workspace. Reuse server configuration and passwords. Ignore legacy `tasks.sqlite` data, work directories and audio. Preserve profiles when upgrading an existing `marker.sqlite` installation as described in [deployment](DEPLOY.md).
+
+Embed goose migrations from `internal/store/migrations/`. Generate Go accessors from `internal/store/queries/` with `sqlc generate`. Before publication, expose only chunks with committed progress. Afterward, page through the shared transcript by time. Retain content referenced by other versions.
+
+Stop the service before backups or moves and preserve the entire data directory. The Linux x86-64 archive contains the executable, deployment instructions and checksums.
+
+## 7. Release acceptance checklist
+
+- [ ] Submit two URL formats for one video and see one library entry. Verify a single submission can complete transcription and analysis.
+- [ ] Create T1 and T2 with different ASR models. Keep distinct versions even with identical text and timestamps. Download once when audio can be shared.
+- [ ] Analyze T1 with two models as A1 and A2, and T2 as A3. Verify only those three analyses exist. Switching versions must preserve their sources and results.
+- [ ] Use a profile twice with a one-time override on the second job. Keep the first result and saved profile unchanged. Edit or delete the profile and verify waiting jobs and retries after restart retain their snapshots.
+- [ ] Include an indirect request such as “save that bit” without default keywords. Verify full semantic scanning sends it and a custom rule distinguishes host requests from quoted chat.
+- [ ] Generate chapters alone without a custom prompt. Check all detail levels, cross-segment topics and gaps. Rules alone should make no chapter requests.
+- [ ] Enable all sections and fail chapter generation. Verify the other two finish and remain readable. Retry chapters without rerunning completed decisions.
+- [ ] Fail T2 on chunk 109. Exhaust three retries and retain 108 chunks. Keep A3 waiting and T1, A1 and A2 usable. Resume at chunk 109.
+- [ ] Restart between transcript publication and analysis scheduling. Check for missing or duplicate work. Resume failed analysis without additional ASR or downloads.
+- [ ] Reject legacy writes to server settings and arbitrary endpoint tests. Scan only the configured endpoint. Keep the endpoint and secret out of connection errors.
+- [ ] Test retention counts 0, 1 and 2, pinning and manual release. Start a new analysis after releasing cached audio.
+- [ ] Verify subtitle import, live reconnection, search, event context, VTT, HTML and CSV exports and legacy links.
+- [ ] Use mock oMLX responses and an isolated SQLite copy. Check frontend types and build, run Go tests and static checks, then verify the embedded UI in a browser.
