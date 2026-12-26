@@ -66,7 +66,9 @@
     return [
       p.status,
       p.volume,
-      job.state === "running" && !p.live ? p.percent + "%" : "",
+      job.state === "running" && !p.live && p.percent != null
+        ? p.percent + "%"
+        : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -204,7 +206,7 @@
           {t.job.cacheWarning}
         </small>{/if}
       {#if t.job && !t.asset && t.job.mode !== "live"}<progress
-          aria-label="轉錄進度"
+          aria-label={t.job.download ? "音訊下載" : "轉錄進度"}
           max="100"
           value={phaseInfo(t.job, false).percent}
         ></progress>{/if}

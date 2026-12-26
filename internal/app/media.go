@@ -10,7 +10,6 @@ import (
 
 	"vodex/assets/locale"
 	"vodex/internal/domain"
-	"vodex/internal/media"
 	"vodex/internal/service/analysis"
 	"vodex/internal/service/captions"
 	"vodex/internal/store"
@@ -20,7 +19,7 @@ func (j *job) ffmpeg() (string, error) {
 	if j.decoder != "" {
 		return j.decoder, nil
 	}
-	path, err := media.LookPath("ffmpeg")
+	path, err := j.tools.Executable("ffmpeg")
 	j.decoder = path
 	return path, err
 }
@@ -103,10 +102,42 @@ func (j *job) transcript() ([]domain.Cue, string, error) {
 	if e = j.setDuration(meta.Duration); e != nil {
 		return nil, "", e
 	}
-	if e = j.videos.DownloadAudio(j.ctx, j.vid, audio); e != nil {
+	if e = j.downloadAudio(audio); e != nil {
 		return nil, "", e
 	}
 	return j.chunks(audio, meta.Duration)
+}
+
+// Only the source lane downloads archives. Keep its transient counters out
+// of SQLite and discard them before transcription, cancellation or retry.
+type activeDownload struct {
+	id       int64
+	changed  time.Time
+	progress domain.DownloadProgress
+}
+
+func (j *job) downloadAudio(path string) error {
+	current := &activeDownload{id: j.id, changed: time.Now()}
+	j.download.Store(current)
+	defer j.download.Store(nil)
+	return j.videos.DownloadAudio(j.ctx, j.vid, path, func(p domain.DownloadProgress) {
+		changed := current.changed
+		if p.Bytes != current.progress.Bytes {
+			changed = time.Now()
+		}
+		current = &activeDownload{id: j.id, changed: changed, progress: p}
+		j.download.Store(current)
+	})
+}
+
+func (s *Service) downloadProgress(id int64, state string) *domain.DownloadProgress {
+	d := s.download.Load()
+	if d == nil || d.id != id || state != "running" {
+		return nil
+	}
+	p := d.progress
+	p.IdleSeconds = int64(time.Since(d.changed) / time.Second)
+	return &p
 }
 
 func (j *job) chunks(audio string, duration float64) ([]domain.Cue, string, error) {

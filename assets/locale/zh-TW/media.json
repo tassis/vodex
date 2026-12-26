@@ -15,5 +15,9 @@
   "Chunk": "第 %d 段",
   "ChunkFailed": "第 %d 段：%w",
   "VADFailed": "人聲偵測失敗：%w",
-  "VoiceSpan": " · 人聲 %d / %d"
+  "VoiceSpan": " · 人聲 %d / %d",
+  "InvalidToolPath": "指定的執行檔不存在或無法執行，請檢查 %s",
+  "UpdaterBusy": "另一個 yt-dlp 更新正在執行，請稍後重新檢查。",
+  "UpdaterFailed": "yt-dlp 安裝失敗，請檢查伺服器網路、資料目錄權限與日誌。原有版本尚未變更。",
+  "DownloaderMissing": "PATH 中找不到 yt-dlp，請在環境健檢中安裝。"
 }

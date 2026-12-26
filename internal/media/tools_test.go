@@ -17,7 +17,7 @@ func TestToolCancellation(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, r := range Inspect(ctx) {
+	for _, r := range (Tools{}).Inspect(ctx) {
 		if r.Error == "" {
 			t.Fatal(r)
 		}

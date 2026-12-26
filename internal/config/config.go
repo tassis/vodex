@@ -19,6 +19,8 @@ type Config struct {
 }
 
 type Settings struct {
+	FFmpegPath   string   `json:"ffmpegPath"`
+	NodePath     string   `json:"nodePath"`
 	Listen       string   `json:"listen"`
 	AllowedHosts []string `json:"allowedHosts"`
 	DisableVAD   bool     `json:"disableVAD"`
@@ -122,6 +124,11 @@ func parse(b []byte, listen string) (Config, error) {
 	}
 	if err := c.validateProvider(); err != nil {
 		return Config{}, err
+	}
+	for _, path := range []string{c.FFmpegPath, c.NodePath} {
+		if path != "" && !filepath.IsAbs(path) {
+			return Config{}, errors.New("ffmpegPath and nodePath must be absolute executable paths or empty")
+		}
 	}
 	if c.RetainAudio < 0 {
 		return Config{}, errors.New("retainAudio must be non-negative")

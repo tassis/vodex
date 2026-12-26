@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -32,7 +33,9 @@ type Service struct {
 	files    store.Files
 	assetsMu sync.RWMutex
 
+	download      atomic.Pointer[activeDownload]
 	checkingTools atomic.Bool
+	tools         media.Tools
 	retryDelays   []time.Duration
 	db            *sql.DB
 	dir           string
@@ -64,7 +67,7 @@ func (s *Service) CheckTools(ctx context.Context) ([]media.Status, error) {
 		return nil, errors.New(locale.Job.HealthCheckBusy)
 	}
 	defer s.checkingTools.Store(false)
-	return media.Inspect(ctx), nil
+	return s.tools.Inspect(ctx), nil
 }
 
 // RunWorkers blocks until cancellation and waits for all lanes to stop.
@@ -81,4 +84,16 @@ func (s *Service) Close() error { return s.db.Close() }
 
 func (s *Service) Models(ctx context.Context) ([]provider.Model, error) {
 	return s.backend.Models(ctx)
+}
+
+func (s *Service) UpdateDownloader(ctx context.Context) (media.UpdateResult, error) {
+	result, err := media.UpdateDownloader(ctx, s.dir)
+	if errors.Is(err, media.ErrUpdating) {
+		return result, errors.New(locale.Media.UpdaterBusy)
+	}
+	if err != nil {
+		log.Printf("yt-dlp update failed: %v", err)
+		return result, errors.New(locale.Media.UpdaterFailed)
+	}
+	return result, nil
 }

@@ -14,6 +14,7 @@ func TestConfigValidation(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.json")
 	for _, bad := range []string{
+		`{"ffmpegPath":"relative/ffmpeg"}`, `{"nodePath":"node"}`,
 		`{"base":"ftp://host"}`, `{"base":"http://user:test-secret@host"}`, `{"base":"http://host/?key=test-secret"}`,
 		`{"base":"http://host/#test-secret"}`, `{"key":"test-secret\nheader"}`, `{"retainAudio":-1}`, `{"ai":true}`, `{"key":"test-secret"`,
 	} {

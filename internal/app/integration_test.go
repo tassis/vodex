@@ -316,7 +316,7 @@ func open(dir string) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Open(dir, cfg.Settings, omlx.New(cfg.Base, cfg.Key), youtube.Source{})
+	return Open(dir, cfg.Settings, omlx.New(cfg.Base, cfg.Key), youtube.Source{Tools: media.NewTools(dir, cfg.Settings)})
 }
 
 func (s *Service) handler() http.Handler { return api.New(s, s.cfg, nil) }

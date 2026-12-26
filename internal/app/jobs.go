@@ -63,6 +63,9 @@ func (s *Service) Jobs(ctx context.Context) ([]map[string]any, error) {
 		if p.Sections != "null" && row.State != "done" {
 			item["markerCounts"] = map[string]int64{"chapter": row.Chapters, "highlight": row.Highlights, "commands": row.Commands}
 		}
+		if progress := s.downloadProgress(row.ID, row.State); progress != nil {
+			item["download"] = progress
+		}
 		if row.Mode == "live" {
 			item["waitingSince"] = row.WaitSince
 			item["finishing"] = row.Finishing != 0

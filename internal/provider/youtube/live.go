@@ -46,8 +46,8 @@ func (m liveMeta) streamURL() string {
 	return best
 }
 
-func (Source) LiveStream(ctx context.Context, id string) (provider.Stream, error) {
-	data, err := run(ctx, 35*time.Second, id, "--no-live-from-start", "--retries", "1", "--socket-timeout", "10", "--dump-single-json", "--skip-download")
+func (s Source) LiveStream(ctx context.Context, id string) (provider.Stream, error) {
+	data, err := s.run(ctx, 35*time.Second, id, "--no-live-from-start", "--retries", "1", "--socket-timeout", "10", "--dump-single-json", "--skip-download")
 	if errors.Is(err, errUnavailable) {
 		return provider.Stream{}, provider.ErrDisconnected
 	}

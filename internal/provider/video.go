@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"vodex/assets/locale"
+	"vodex/internal/domain"
 )
 
 type SubtitleTrack struct {
@@ -37,6 +38,6 @@ type SubtitleSource interface {
 type VideoSource interface {
 	SubtitleSource
 	Inspect(ctx context.Context, id string) (Video, error)
-	DownloadAudio(ctx context.Context, id, path string) error
+	DownloadAudio(ctx context.Context, id, path string, report func(domain.DownloadProgress)) error
 	LiveStream(ctx context.Context, id string) (Stream, error)
 }

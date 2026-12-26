@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"vodex/assets/locale"
+	"vodex/internal/domain"
+	"vodex/internal/media"
 	"vodex/internal/provider"
 )
 
@@ -24,13 +26,13 @@ type metadata struct {
 	Automatic map[string][]track `json:"automatic_captions"`
 }
 
-func archive(ctx context.Context, timeout time.Duration, id string, args ...string) ([]byte, error) {
+func (s Source) archive(ctx context.Context, timeout time.Duration, id string, args ...string) ([]byte, error) {
 	opts := []string{"--no-progress", "--retries", "2", "--socket-timeout", "20"}
-	return run(ctx, timeout, id, append(opts, args...)...)
+	return s.run(ctx, timeout, id, append(opts, args...)...)
 }
 
-func (Source) Inspect(ctx context.Context, id string) (provider.Video, error) {
-	raw, err := archive(ctx, 150*time.Second, id, "--dump-single-json", "--skip-download")
+func (s Source) Inspect(ctx context.Context, id string) (provider.Video, error) {
+	raw, err := s.archive(ctx, 150*time.Second, id, "--dump-single-json", "--skip-download")
 	if err != nil {
 		return provider.Video{}, err
 	}
@@ -58,15 +60,49 @@ func appendTracks(out []provider.SubtitleTrack, tracks map[string][]track, autom
 	return out
 }
 
-func (Source) DownloadAudio(ctx context.Context, id, path string) error {
-	_, err := archive(ctx, 2*time.Hour, id, "-f", "bestaudio/best", "-o", path, "--fixup", "never")
+const progressTemplate = "download:vodex:%(progress.{downloaded_bytes,total_bytes,total_bytes_estimate,speed})j"
+
+func parseProgress(line string) (domain.DownloadProgress, bool) {
+	payload, ok := strings.CutPrefix(line, "vodex:")
+	var data struct {
+		Bytes    *int64  `json:"downloaded_bytes"`
+		Total    int64   `json:"total_bytes"`
+		Estimate float64 `json:"total_bytes_estimate"`
+		Speed    float64 `json:"speed"`
+	}
+	if !ok || json.Unmarshal([]byte(payload), &data) != nil || data.Bytes == nil || *data.Bytes < 0 {
+		return domain.DownloadProgress{}, false
+	}
+	p := domain.DownloadProgress{Bytes: *data.Bytes, Total: max(0, data.Total), BytesPerSecond: max(0, data.Speed)}
+	if p.Total == 0 && data.Estimate >= 1 {
+		p.Total = int64(data.Estimate)
+		p.Estimated = true
+	}
+	return p, true
+}
+
+func (s Source) DownloadAudio(ctx context.Context, id, path string, report func(domain.DownloadProgress)) error {
+	yt, opts, err := s.command(id, "--retries", "2", "--socket-timeout", "20",
+		"--quiet", "--progress", "--newline", "--progress-delta", "1", "--progress-template", progressTemplate,
+		"-f", "bestaudio/best", "-o", path, "--fixup", "never")
+	if err != nil {
+		return err
+	}
+	err = media.RunLines(ctx, 2*time.Hour, func(line string) {
+		if p, ok := parseProgress(line); ok {
+			report(p)
+		}
+	}, yt, opts...)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	if err != nil {
 		return errors.New(locale.Media.DownloadFailed)
 	}
 	return nil
 }
 
-func (Source) DownloadSubtitles(ctx context.Context, id, dir string, t provider.SubtitleTrack) ([]string, error) {
+func (s Source) DownloadSubtitles(ctx context.Context, id, dir string, t provider.SubtitleTrack) ([]string, error) {
 	flag := "--write-subs"
 	if t.Automatic {
 		flag = "--write-auto-subs"
@@ -77,7 +113,7 @@ func (Source) DownloadSubtitles(ctx context.Context, id, dir string, t provider.
 		return nil, err
 	}
 	defer os.RemoveAll(folder)
-	_, err = archive(ctx, 150*time.Second, id, "--skip-download", flag, "--sub-langs", t.Language, "--sub-format", "vtt/srt", "--force-overwrites", "-o", filepath.Join(folder, "source.%(ext)s"))
+	_, err = s.archive(ctx, 150*time.Second, id, "--skip-download", flag, "--sub-langs", t.Language, "--sub-format", "vtt/srt", "--force-overwrites", "-o", filepath.Join(folder, "source.%(ext)s"))
 	if err != nil {
 		return nil, err
 	}

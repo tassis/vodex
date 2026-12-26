@@ -56,6 +56,7 @@ func (s *Service) Task(ctx context.Context, id int64) (domain.Task, error) {
 	case row.AnalysisID == 0:
 		t.Phase, t.State, t.Stage = "analysis", "failed", locale.API.AnalysisRemoved
 	case row.SourceState != "done":
+		t.Download = s.downloadProgress(id, row.SourceState)
 		t.Phase, t.State, t.Stage, t.Progress = "transcription", row.SourceState, row.SourceStage, int(row.SourceProgress)
 	default:
 		t.Phase, t.State, t.Stage, t.Progress = "analysis", row.AnalysisState, row.AnalysisStage, int(row.AnalysisProgress)

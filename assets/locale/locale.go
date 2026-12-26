@@ -190,6 +190,10 @@ var Live struct {
 }
 
 var Media struct {
+	InvalidToolPath   string
+	UpdaterBusy       string
+	UpdaterFailed     string
+	DownloaderMissing string
 	Node              string
 	MissingTool       string
 	UpdateDownloader  string

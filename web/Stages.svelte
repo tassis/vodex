@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DownloadMeter from "./DownloadMeter.svelte";
   import { phaseInfo, type Job } from "./api";
   let { job }: { job: Job } = $props();
   let now = $state(Date.now());
@@ -36,14 +37,18 @@
       class={{ done: p.done, waiting: p.waiting }}
       href={(judge ? "#events/" : "#transcribe/") + job.id}
     >
-      <div>
-        <b>{judge ? "判讀" : "轉錄"} · {p.status}</b>
-        <span>
-          {p.volume}
-          {#if !p.live && !p.waiting}　{p.percent}%{/if}
-        </span>
-      </div>
-      {#if !p.live}<progress max="100" value={p.percent}></progress>{/if}
+      {#if !judge && job.download}
+        <DownloadMeter download={job.download} />
+      {:else}
+        <div>
+          <b>{judge ? "判讀" : "轉錄"} · {p.status}</b>
+          <span>
+            {p.volume}
+            {#if !p.live && !p.waiting}　{p.percent}%{/if}
+          </span>
+        </div>
+        {#if !p.live}<progress max="100" value={p.percent}></progress>{/if}
+      {/if}
       {#if retry}
         <small class={{ warning: !retry.recovered }}>
           {retry.step} · {retry.recovered ? "重試成功" : "自動重試"}

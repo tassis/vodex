@@ -33,6 +33,7 @@ func New(s Service, cfg config.Settings, credentials *auth.Authenticator) http.H
 	m.Get("/api/config", respond(func(*http.Request) (any, error) { return cfg.Public(), nil }))
 	m.Get("/api/models", read(s.Models))
 	m.Post("/api/tools/check", read(s.CheckTools))
+	m.Post("/api/tools/yt-dlp/update", read(s.UpdateDownloader))
 
 	m.Get("/api/jobs", read(s.Jobs))
 	m.Post("/api/jobs", body(s.Enqueue))

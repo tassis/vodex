@@ -51,6 +51,8 @@ func TestBasicAuthProtectsWorkbench(t *testing.T) {
 		want                         int
 	}{
 		{"POST", "/api/jobs", "", "", true, 401},
+		{"POST", "/api/tools/yt-dlp/update", "", "", true, 401},
+		{"POST", "/api/tools/yt-dlp/update", "admin", "sample", false, 403},
 		{"POST", "/api/tasks", "", "", true, 401},
 		{"POST", "/api/tasks", "admin", "sample", false, 403},
 		{"GET", "/api/openapi.json", "admin", "sample", false, 200},

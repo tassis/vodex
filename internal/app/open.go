@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"vodex/internal/config"
+	"vodex/internal/media"
 	"vodex/internal/provider"
 	"vodex/internal/service/chat"
 	"vodex/internal/service/library"
@@ -14,6 +15,7 @@ import (
 
 func Open(dir string, cfg config.Settings, backend provider.ModelProvider, videos provider.VideoSource) (*Service, error) {
 	s := &Service{
+		tools:       media.NewTools(dir, cfg),
 		backend:     backend,
 		videos:      videos,
 		retryDelays: []time.Duration{3 * time.Second, 10 * time.Second, 30 * time.Second},

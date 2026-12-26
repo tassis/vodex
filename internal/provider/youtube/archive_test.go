@@ -61,3 +61,23 @@ exit 1`,
 		t.Fatal(entries, err)
 	}
 }
+
+func TestProgressTemplate(t *testing.T) {
+	for _, line := range []string{"[download] 5%", "vodex:{}", "vodex:invalid", `vodex:{"downloaded_bytes":-1}`} {
+		if _, ok := parseProgress(line); ok {
+			t.Fatalf("unexpected progress: %s", line)
+		}
+	}
+	p, ok := parseProgress(`vodex:{"downloaded_bytes":1024,"speed":null}`)
+	if !ok || p.Bytes != 1024 || p.Total != 0 || p.Estimated || p.BytesPerSecond != 0 {
+		t.Fatal(p)
+	}
+	p, ok = parseProgress(`vodex:{"downloaded_bytes":2048,"total_bytes_estimate":8100.5,"speed":1100.25}`)
+	if !ok || p.Total != 8100 || !p.Estimated || p.BytesPerSecond != 1100.25 {
+		t.Fatal(p)
+	}
+	p, ok = parseProgress(`vodex:{"downloaded_bytes":4096,"total_bytes_estimate":8100.5,"total_bytes":8192}`)
+	if !ok || p.Total != 8192 || p.Estimated {
+		t.Fatal(p)
+	}
+}

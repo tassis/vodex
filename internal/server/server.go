@@ -22,6 +22,7 @@ import (
 	"vodex/internal/app"
 	"vodex/internal/auth"
 	"vodex/internal/config"
+	"vodex/internal/media"
 	"vodex/internal/provider/omlx"
 	"vodex/internal/provider/youtube"
 	"vodex/internal/service/setup"
@@ -71,7 +72,7 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *site) start(ctx context.Context, root string, cfg config.Config, credentials *auth.Authenticator) error {
 	models := omlx.New(cfg.Base, cfg.Key)
-	a, err := app.Open(root, cfg.Settings, models, youtube.Source{})
+	a, err := app.Open(root, cfg.Settings, models, youtube.Source{Tools: media.NewTools(root, cfg.Settings)})
 	if err != nil {
 		return err
 	}

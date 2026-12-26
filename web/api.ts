@@ -1,3 +1,5 @@
+import { downloadInfo } from "./workProgress";
+
 export type Config = {
   configured: boolean;
   retainAudio: number;
@@ -111,7 +113,15 @@ type Retry = {
   next: number;
   recovered: boolean;
 };
+export type DownloadProgress = {
+  bytes: number;
+  total?: number;
+  estimated?: boolean;
+  bytesPerSecond?: number;
+  idleSeconds: number;
+};
 export type Job = {
+  download?: DownloadProgress;
   final?: boolean;
   video: number;
   version: number;
@@ -257,7 +267,9 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
       "X-Vodex": "1",
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
     },
-    ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
+    ...(body === undefined
+      ? {}
+      : { method: "POST", body: JSON.stringify(body) }),
   });
   if (res.status === 401 && path !== "login") {
     location.replace("/login" + location.hash);
@@ -322,6 +334,20 @@ export const judging = (j: Job) => transcribed(j) && !j.models?.only;
 export const busyJob = (j: Job) =>
   j.state === "running" || j.state === "queued" || j.state === "waiting";
 export function phaseInfo(j: Job, judge: boolean) {
+  if (!judge && j.download) {
+    const info = downloadInfo(j.download);
+    return {
+      status: "音訊下載",
+      percent: info.percent,
+      volume: [info.amount, info.stalled ? info.activity : info.speed]
+        .filter(Boolean)
+        .join(" · "),
+      done: false,
+      waiting: false,
+      live: false,
+      retry: undefined,
+    };
+  }
   const s = j.stats;
   const done = judge ? j.state === "done" : transcribed(j);
   const waiting = judge && (!transcribed(j) || j.state === "waiting");

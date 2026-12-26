@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import DownloadMeter from "./DownloadMeter.svelte";
   import Workspace from "./Workspace.svelte";
   import {
     clock,
@@ -255,17 +256,24 @@
     {:else}
       <div class="parts">
         {#each parts as part}
-          <div data-state={part.state}>
-            <b>
-              {names[
-                part.kind
-              ]}{#if j.markerCounts && (part.kind === "chapter" || part.kind === "highlight" || part.kind === "commands")}
-                · {j.markerCounts[part.kind]}{/if}
-            </b>
-            <div class="track">
-              <i style:width={(percent(part) ?? 0) + "%"}></i>
-            </div>
-            <span>{detail(j, part)}</span>
+          <div
+            data-state={part.state}
+            class={{ downloading: part.kind === "source" && !!j.download }}
+          >
+            {#if part.kind === "source" && j.download}
+              <DownloadMeter download={j.download} />
+            {:else}
+              <b>
+                {names[
+                  part.kind
+                ]}{#if j.markerCounts && (part.kind === "chapter" || part.kind === "highlight" || part.kind === "commands")}
+                  · {j.markerCounts[part.kind]}{/if}
+              </b>
+              <div class="track">
+                <i style:width={(percent(part) ?? 0) + "%"}></i>
+              </div>
+              <span>{detail(j, part)}</span>
+            {/if}
           </div>
         {/each}
       </div>
@@ -450,6 +458,9 @@
   }
   .parts > div {
     flex: 1 1 130px;
+  }
+  .parts > .downloading {
+    flex: 2 1 220px;
   }
   .state {
     font-size: 14px;

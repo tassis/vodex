@@ -7,12 +7,11 @@ import (
 	"time"
 
 	"vodex/assets/locale"
-	"vodex/internal/media"
 	"vodex/internal/provider"
 )
 
 func (j *job) readStream(ctx context.Context, vid string, ready func() error, send func(audioPiece) error) error {
-	ff, e := media.LookPath("ffmpeg")
+	ff, e := j.tools.Executable("ffmpeg")
 	if e != nil {
 		return e
 	}

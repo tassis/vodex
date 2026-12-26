@@ -5,19 +5,64 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
 
 	"vodex/assets/locale"
+	"vodex/internal/config"
 )
 
-// Jobs and diagnostics must resolve the same executable in the service's PATH.
+// Tools resolves executables at use time, so an installed update takes effect
+// on the next invocation without changing the process environment.
+type Tools struct {
+	FFmpegPath, NodePath, Downloader string
+}
+
+func managedPath(dir string) string { return filepath.Join(dir, "bin", "yt-dlp") }
+
+func NewTools(dir string, cfg config.Settings) Tools {
+	return Tools{FFmpegPath: cfg.FFmpegPath, NodePath: cfg.NodePath, Downloader: managedPath(dir)}
+}
+
+func (t Tools) resolve(name string) (string, string, error) {
+	path, source := "", "config"
+	switch name {
+	case "ffmpeg":
+		path = t.FFmpegPath
+	case "node":
+		path = t.NodePath
+	case "yt-dlp":
+		// Keep existing deployments working until the first managed installation.
+		if _, err := os.Lstat(t.Downloader); !os.IsNotExist(err) {
+			path, source = t.Downloader, "managed"
+		}
+	}
+	if path != "" {
+		if _, err := exec.LookPath(path); err != nil {
+			return path, source, fmt.Errorf(locale.Media.InvalidToolPath, path)
+		}
+		return path, source, nil
+	}
+	p, err := LookPath(name)
+	return p, "path", err
+}
+
+func (t Tools) Executable(name string) (string, error) {
+	path, _, err := t.resolve(name)
+	return path, err
+}
+
 func LookPath(name string) (string, error) {
 	if path, err := exec.LookPath(name); err == nil {
 		return path, nil
+	}
+	if name == "yt-dlp" {
+		return "", errors.New(locale.Media.DownloaderMissing)
 	}
 	if name == "node" {
 		if path, err := exec.LookPath("nodejs"); err == nil {
@@ -42,6 +87,7 @@ var mediaProbes = []toolProbe{
 }
 
 type Status struct {
+	Source  string `json:"source"`
 	Name    string `json:"name"`
 	Path    string `json:"path"`
 	Version string `json:"version"`
@@ -50,14 +96,13 @@ type Status struct {
 
 const probeTimeout = 8 * time.Second
 
-func (p toolProbe) check(ctx context.Context) Status {
-	result := Status{Name: p.name}
-	path, err := LookPath(p.bin)
+func (p toolProbe) check(ctx context.Context, tools Tools) Status {
+	path, source, err := tools.resolve(p.bin)
+	result := Status{Name: p.name, Path: path, Source: source}
 	if err != nil {
 		result.Error = err.Error()
 		return result
 	}
-	result.Path = path
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	out, err := output(ctx, path, p.args...)
@@ -83,11 +128,11 @@ func (p toolProbe) check(ctx context.Context) Status {
 	return result
 }
 
-func Inspect(ctx context.Context) []Status {
+func (t Tools) Inspect(ctx context.Context) []Status {
 	results := make([]Status, len(mediaProbes))
 	var wg sync.WaitGroup
 	for i, p := range mediaProbes {
-		wg.Go(func() { results[i] = p.check(ctx) })
+		wg.Go(func() { results[i] = p.check(ctx, t) })
 	}
 	wg.Wait()
 	return results
@@ -99,7 +144,7 @@ func Print(w io.Writer, results []Status) bool {
 		if t.Error != "" {
 			ok = false
 		}
-		fields := []string{t.Name}
+		fields := []string{t.Name, "[" + t.Source + "]"}
 		for _, field := range []string{t.Version, t.Path, t.Error} {
 			if field != "" {
 				fields = append(fields, field)

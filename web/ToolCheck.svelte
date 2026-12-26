@@ -1,7 +1,18 @@
 <script lang="ts">
   import { api } from "./api";
 
-  type Tool = { name: string; path: string; version: string; error: string };
+  const sources = {
+    config: "自訂路徑",
+    managed: "vodex 管理",
+    path: "系統 PATH",
+  };
+  type Tool = {
+    source: keyof typeof sources;
+    name: string;
+    path: string;
+    version: string;
+    error: string;
+  };
   const purposes: Record<string, string> = {
     FFmpeg: "音訊解碼與直播切段",
     "Node.js": "執行 YouTube 播放器腳本",
@@ -10,6 +21,9 @@
   let dialog: HTMLDialogElement;
   let tools = $state<Tool[]>([]);
   let checking = $state(false);
+  let updating = $state(false);
+  let notice = $state("");
+  let updateError = $state("");
   let error = $state("");
   let ready = $derived(tools.filter((tool) => !tool.error).length);
 
@@ -27,9 +41,31 @@
     }
   }
 
+  async function updateDownloader() {
+    if (checking || updating) return;
+    updating = true;
+    notice = "";
+    updateError = "";
+    try {
+      const { version, changed } = await api<{
+        version: string;
+        changed: boolean;
+      }>("tools/yt-dlp/update", {});
+      notice = changed ? "已安裝 yt-dlp " + version : "已是最新版本 " + version;
+      await check();
+    } catch (e) {
+      updateError = (e as Error).message || "更新失敗，請稍後再試";
+    } finally {
+      updating = false;
+    }
+  }
+
   function open() {
     dialog.showModal();
-    void check();
+    if (!updating) {
+      notice = updateError = "";
+      void check();
+    }
   }
 </script>
 
@@ -67,7 +103,6 @@
       <strong class={{ issue: ready < tools.length }}>
         {ready} / {tools.length} 項可用
       </strong>
-      <span>依伺服器的 PATH 檢查</span>
     {/if}
   </div>
   <ul aria-busy={checking}>
@@ -79,13 +114,33 @@
             {tool.error ? (tool.path ? "需處理" : "找不到") : "可用"}
           </span>
         </div>
-        <div class="purpose">{purposes[tool.name]}</div>
+        <div class="purpose">
+          {purposes[tool.name]} · {sources[tool.source]}
+        </div>
         {#if tool.version}<code>{tool.version}</code>{/if}
         {#if tool.path}<code class="path">{tool.path}</code>{/if}
         {#if tool.error}<div class="issue">{tool.error}</div>{/if}
+        {#if tool.name === "yt-dlp"}
+          <div class="update">
+            <button
+              type="button"
+              onclick={updateDownloader}
+              disabled={checking || updating}
+            >
+              {#if updating}<span class="spinner" aria-hidden="true"
+                ></span>下載驗證中…
+              {:else if tool.source === "managed"}更新 yt-dlp
+              {:else}安裝 yt-dlp{/if}
+            </button>
+            <small>從 GitHub 取得穩定版。只更新 vodex 管理的檔案。</small>
+          </div>
+        {/if}
       </li>
     {/each}
   </ul>
+  <div role="status" class={{ issue: !!updateError }}>
+    {updateError || notice}
+  </div>
   {#if ready < tools.length}
     <p>
       修正後可重新檢查。若變更服務的
@@ -94,7 +149,7 @@
   {/if}
   <div class="bottom">
     <small>健檢不會下載影片或呼叫模型。</small>
-    <button type="button" disabled={checking} onclick={check}>
+    <button type="button" disabled={checking || updating} onclick={check}>
       {checking ? "檢查中…" : "重新檢查"}
     </button>
   </div>
@@ -177,6 +232,19 @@
     color: #59647c;
     margin-top: 0;
     font-size: 12px;
+  }
+  .update,
+  .update button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .update {
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .update small {
+    flex: 1 1 180px;
   }
   .bottom {
     margin-top: 14px;

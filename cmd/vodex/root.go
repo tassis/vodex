@@ -35,11 +35,11 @@ func newRoot(args []string) *cobra.Command {
 		return nil
 	}
 
-	serve, initConfig := o.serveCommand(), o.initCommand()
-	for _, c := range []*cobra.Command{serve, initConfig} {
+	serve, initConfig, check := o.serveCommand(), o.initCommand(), o.checkCommand()
+	for _, c := range []*cobra.Command{serve, initConfig, check} {
 		c.Flags().StringVar(&o.config, "config", "", "JSON configuration file (defaults to config.json in the data directory)")
 	}
-	root.AddCommand(serve, initConfig, o.passwordCommand(), o.apiKeyCommand(), checkCommand())
+	root.AddCommand(serve, initConfig, o.passwordCommand(), o.apiKeyCommand(), check, o.updateCommand())
 	root.SetArgs(commandArgs(args))
 	return root
 }

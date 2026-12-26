@@ -1,4 +1,4 @@
-import type { Job, sectionNames } from "./api";
+import type { DownloadProgress, Job, sectionNames } from "./api";
 
 type Analysis = keyof typeof sectionNames;
 export type Kind = "source" | "asr" | "live" | Analysis;
@@ -19,11 +19,17 @@ export function steps(j: Job): Step[] {
   if (j.mode === "live") return [{ kind: "live", state: j.state }];
   if (j.mode !== "rejudge") {
     const speech =
+      !!j.download ||
       j.mode === "audio" ||
       j.mode === "retranscribe" ||
       s?.source === "oMLX 語音";
-    const acquired = published || !!s?.source || j.mode === "retranscribe";
-    result.push({ kind: "source", state: acquired ? "done" : j.state });
+    const acquired =
+      !j.download && (published || !!s?.source || j.mode === "retranscribe");
+    result.push({
+      kind: "source",
+      state: acquired ? "done" : j.state,
+      ...(j.download && { ready: j.download.bytes, total: j.download.total }),
+    });
     if (speech)
       result.push({
         kind: "asr",
@@ -74,6 +80,47 @@ export function percent(step: Step) {
   if (step.state === "done") return 100;
   if (!step.total) return undefined;
   return Math.min(99, Math.floor((100 * (step.ready ?? 0)) / step.total));
+}
+
+function byteSize(bytes: number) {
+  if (bytes < 1024) return Math.round(bytes) + " B";
+  const unit = bytes >= 2 ** 30 ? 3 : bytes >= 2 ** 20 ? 2 : 1;
+  return (bytes / 1024 ** unit).toFixed(1) + ["", " KiB", " MiB", " GiB"][unit];
+}
+
+export function downloadInfo(d: DownloadProgress) {
+  const pct = percent({
+    kind: "source",
+    state: "running",
+    ready: d.bytes,
+    total: d.total,
+  });
+  const approx = d.estimated ? "約 " : "";
+  const idle = d.idleSeconds;
+  const elapsed =
+    idle < 60
+      ? idle + " 秒"
+      : Math.floor(idle / 60) + " 分 " + (idle % 60) + " 秒";
+  const stalled = idle >= 30;
+  return {
+    percent: pct,
+    percentText: pct == null ? "" : approx + pct + "%",
+    amount: d.total
+      ? byteSize(d.bytes) + " / " + approx + byteSize(d.total)
+      : d.bytes
+        ? "已下載 " + byteSize(d.bytes)
+        : "等待下載資料",
+    speed:
+      idle < 10 && d.bytesPerSecond ? byteSize(d.bytesPerSecond) + "/s" : "",
+    stalled,
+    activity: stalled
+      ? "已 " + elapsed + " 未收到新資料"
+      : !d.bytes
+        ? "正在連線 · " + elapsed
+        : idle < 2
+          ? "剛剛更新"
+          : elapsed + "前更新",
+  };
 }
 
 export function summarize(items: Step[]) {

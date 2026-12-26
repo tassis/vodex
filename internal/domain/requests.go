@@ -20,14 +20,23 @@ type Guide struct {
 
 var ErrGuideNotFound = errors.New(locale.API.AnalysisNotFound)
 
+type DownloadProgress struct {
+	Bytes          int64   `json:"bytes"`
+	Total          int64   `json:"total,omitempty"`
+	Estimated      bool    `json:"estimated,omitempty"`
+	BytesPerSecond float64 `json:"bytesPerSecond,omitempty"`
+	IdleSeconds    int64   `json:"idleSeconds"`
+}
+
 type Task struct {
-	TaskID     int64  `json:"taskId"`
-	AnalysisID int64  `json:"analysisId"`
-	State      string `json:"state"`
-	Phase      string `json:"phase"`
-	Stage      string `json:"stage"`
-	Progress   int    `json:"progress"`
-	EventCount int64  `json:"eventCount"`
+	Download   *DownloadProgress `json:"download,omitempty"`
+	TaskID     int64             `json:"taskId"`
+	AnalysisID int64             `json:"analysisId"`
+	State      string            `json:"state"`
+	Phase      string            `json:"phase"`
+	Stage      string            `json:"stage"`
+	Progress   int               `json:"progress"`
+	EventCount int64             `json:"eventCount"`
 }
 
 var ErrTaskNotFound = errors.New(locale.API.TaskNotFound)

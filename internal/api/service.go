@@ -16,6 +16,7 @@ type Service interface {
 	LibraryService
 	AnalysisService
 	ProfileService
+	UpdateDownloader(ctx context.Context) (media.UpdateResult, error)
 	CheckTools(ctx context.Context) ([]media.Status, error)
 }
 

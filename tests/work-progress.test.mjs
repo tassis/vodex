@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { percent, steps, summarize } from "../web/workProgress.ts";
+import {
+  downloadInfo,
+  percent,
+  steps,
+  summarize,
+} from "../web/workProgress.ts";
 
 test("automatic subtitles and a second analysis do not add ASR work", () => {
   const sub = {
@@ -102,4 +107,43 @@ test("open-ended streams never inherit a finite ASR percentage", () => {
   assert.equal(live.length, 1);
   assert.equal(live[0].kind, "live");
   assert.equal(percent(live[0]), undefined);
+});
+
+test("downloads use bytes only for the source step, even in auto mode", () => {
+  const download = {
+    bytes: 2 ** 20,
+    total: 4 * 2 ** 20,
+    bytesPerSecond: 2048,
+    idleSeconds: 1,
+  };
+  const job = {
+    mode: "auto",
+    state: "running",
+    models: { only: true },
+    download,
+  };
+  const [source, asr] = steps(job);
+  assert.equal(percent(source), 25);
+  assert.equal(summarize([source]).progress, 25);
+  assert.equal(asr.state, "blocked");
+  assert.equal(percent(asr), undefined);
+  assert.equal(downloadInfo(download).speed, "2.0 KiB/s");
+  assert.match(
+    downloadInfo({ ...download, estimated: true }).percentText,
+    /25%/,
+  );
+  assert.notEqual(
+    downloadInfo({ ...download, estimated: true }).percentText,
+    "25%",
+  );
+});
+
+test("unknown totals and stale reports do not show misleading numbers", () => {
+  const download = { bytes: 12345, bytesPerSecond: 2048, idleSeconds: 30 };
+  const info = downloadInfo(download);
+  assert.equal(info.percent, undefined);
+  assert.equal(info.percentText, "");
+  assert.equal(info.speed, "");
+  assert.equal(info.stalled, true);
+  assert.equal(downloadInfo({ ...download, idleSeconds: 0 }).stalled, false);
 });
