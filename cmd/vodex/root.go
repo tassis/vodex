@@ -1,16 +1,20 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
 )
 
+// Release builds set this to the nearest Git tag with -ldflags.
+var version = "dev"
+
 func newRoot(args []string) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "vodex",
-		Version:       "0.1.0",
+		Version:       version,
 		Short:         "AI-powered livestream transcription, indexing, and analysis for personal use",
 		Long:          "AI-powered livestream transcription, indexing, and analysis for personal use. Runs serve by default.",
 		Example:       "  vodex init-config\n  vodex set-password\n  vodex check-tools\n  vodex serve --listen 0.0.0.0 --port 8787",
@@ -41,6 +45,14 @@ func newRoot(args []string) *cobra.Command {
 		c.Flags().StringVar(&o.config, "config", "", "JSON configuration file (defaults to config.json in the data directory)")
 	}
 	root.AddCommand(serve, initConfig, o.passwordCommand(), o.apiKeyCommand(), check, o.updateCommand())
+	root.AddCommand(&cobra.Command{
+		Use:   "version",
+		Short: "Print the vodex version",
+		Args:  cobra.NoArgs,
+		Run: func(cmd *cobra.Command, _ []string) {
+			fmt.Fprintln(cmd.OutOrStdout(), root.Name(), "version", root.Version)
+		},
+	})
 	root.SetArgs(commandArgs(args))
 	return root
 }

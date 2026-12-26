@@ -43,12 +43,20 @@ func TestCommandArgs(t *testing.T) {
 	}
 }
 
-func TestVersionFlags(t *testing.T) {
-	for _, flag := range []string{"-v", "--version"} {
-		out, err := invoke("", flag)
-		if err != nil || strings.TrimSpace(out) != "vodex version "+newRoot(nil).Version {
-			t.Fatalf("%s: %q, %v", flag, out, err)
+func TestVersion(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "unused")
+	t.Setenv("VODEX_DATA", dir)
+	for _, arg := range []string{"version", "-v", "--version"} {
+		out, err := invoke("", arg)
+		if err != nil || strings.TrimSpace(out) != "vodex version "+version {
+			t.Fatalf("%s: %q, %v", arg, out, err)
 		}
+	}
+	if _, err := invoke("", "version", "extra"); err == nil {
+		t.Fatal("version accepted an unexpected argument")
+	}
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("version unexpectedly initialized the data directory")
 	}
 }
 

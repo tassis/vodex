@@ -2,6 +2,18 @@
 
 Run vodex on Linux x86-64. The release was tested on Ubuntu 24.04. A separate oMLX server provides speech and language models and can stay on your Mac.
 
+## Build from source
+
+Skip this step if you have a release binary. On Linux x86-64, install Go 1.26.10 or later, Node.js and npm.
+
+| Command | Output |
+| --- | --- |
+| `make` or `make build` | Build the frontend and a local `./vodex` with version `dev`. |
+| `make release` or `./build.sh` | Reinstall frontend dependencies, build the UI, run tests and write the release binary to `./vodex`. |
+| `make package` or `./package.sh` | Build the release and create `release/vodex-linux-amd64.tar.gz` with deployment notes and checksums. |
+
+Release builds embed the nearest tag reachable from `HEAD` using `git describe --tags --abbrev=0`. The version preserves the tag name, including any `v` prefix. Without Git or a reachable tag it defaults to `dev`. Check the result with `./vodex version`, `./vodex --version` or `./vodex -v`.
+
 ## 1. Check the release and tools
 
 For the release archive, extract it and verify the checksums on the target host.

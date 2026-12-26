@@ -13,5 +13,6 @@ vodex is a self-hosted tool for personal use. Paste a YouTube livestream or repl
 ## Development dependencies
 
 - Go 1.26.10 or later
+- Make for development builds and Git for release versioning
 - Node.js (24 recommended) and npm
 - sqlc (only for schema or query changes)
