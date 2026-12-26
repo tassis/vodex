@@ -77,7 +77,7 @@ func (u ruleUnit) analyze(ctx context.Context, j *Run, c []domain.Cue, step stri
 	}
 
 	msg := b.messageWithTiming(c, j.chapterHint(c[b.first].Start), engine >= 4)
-	original := prompt.Rules(u.rules, engine, j.Selection.LiveMinutes)
+	original := prompt.Rules(u.rules, j.Selection.Profile.SharedPrompt, engine, j.Selection.LiveMinutes)
 	instruction := original
 	return judge(j, step, func() ([]domain.Marker, error) {
 		raw, e := j.Backend.Chat(ctx, j.Selection.LLM, prompt.Final(instruction), msg, 3000)

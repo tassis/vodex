@@ -30,7 +30,6 @@
         ...active,
         name,
         id: 0,
-        revision: 0,
         builtin: false,
         default: false,
       });

@@ -399,7 +399,7 @@
   {/if}
   {#if profile}
     <details class="snapshot">
-      <summary>{profile.name} · v{profile.revision}　{brief(profile)}</summary>
+      <summary>{profile.name}　{brief(profile)}</summary>
       <small>
         分析設定快照 · {current.models?.llm} · 規則版本 {current.models
           ?.engine ?? 1}

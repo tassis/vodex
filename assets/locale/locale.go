@@ -239,6 +239,7 @@ var Patterns struct {
 }
 
 var Profile struct {
+	SharedTooLong      string
 	NameRequired       string
 	NeedAnalysis       string
 	InvalidContext     string

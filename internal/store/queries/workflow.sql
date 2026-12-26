@@ -87,12 +87,6 @@ SELECT v.id,coalesce(v.vid,'') AS vid,v.title,v.kind,
 FROM videos v WHERE EXISTS(SELECT 1 FROM transcript_versions WHERE video=v.id)
 OR EXISTS(SELECT 1 FROM recordings WHERE vid=v.vid) ORDER BY v.id DESC;
 
--- name: SeedProfile :exec
-INSERT INTO analysis_profiles(data,chosen,builtin)
-SELECT CAST(sqlc.arg(data) AS TEXT),NOT EXISTS(SELECT 1 FROM analysis_profiles WHERE chosen=1),1 WHERE true
-ON CONFLICT(builtin) WHERE builtin=1 DO UPDATE SET data=excluded.data
-WHERE analysis_profiles.data<>excluded.data;
-
 -- name: PendingAudio :many
 SELECT id,vid,mode,CAST(coalesce(json_extract(models,'$.keepAudio'),0) AS INTEGER) AS pinned
 FROM jobs WHERE cleanup=1;

@@ -63,7 +63,6 @@ export async function loadProfiles() {
 export const blankProfile = (): Profile => ({
   id: 0,
   name: "新設定檔",
-  revision: 0,
   default: false,
   rules: templates(),
   commands: true,
@@ -78,6 +77,7 @@ export const blankProfile = (): Profile => ({
   threshold: "標準",
   chapters: true,
   detail: "標準",
+  sharedPrompt: "",
   chapterPrompt: "",
 });
 export function brief(p: Profile) {
@@ -99,6 +99,7 @@ export function brief(p: Profile) {
         : p.commands
           ? "舊版指令"
           : "",
+      p.sharedPrompt?.trim() ? "共用 Prompt" : "",
       p.highlights ? "精彩時刻" : "",
       p.chapters ? "章節 · " + p.detail : "",
     ]
@@ -115,7 +116,6 @@ export function sameRules(a?: Profile, b?: Profile) {
           ![
             "id",
             "name",
-            "revision",
             "default",
             ...(p.rules
               ? [

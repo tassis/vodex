@@ -33,6 +33,7 @@ func TestChatWorkflow(t *testing.T) {
 	must(t, e)
 	defer func() { s.db.Close() }()
 	model := "demo"
+	const shared = "Keep the viewer name SkyBlue intact."
 	// The optional integration test uses synthetic text and a temporary database.
 	if conf := os.Getenv("VODEX_OMLX_TEST_DIR"); conf != "" {
 		s.useTestConfig(t, conf)
@@ -44,7 +45,13 @@ func TestChatWorkflow(t *testing.T) {
 				t.Error("invalid message")
 				return
 			}
+			if strings.Count(body.Messages[0].Content, shared) != 1 || strings.Contains(body.Messages[1].Content, shared) {
+				t.Error("expected shared prompt only in system instructions")
+			}
 			raw := `{"events":[{"tags":["` + sample.HostRule + `","` + sample.ClipRule + `"],"focus":2,"from":1,"to":3,"title":"Handoff","summary":"New host","reason":"Introduction"}]}`
+			if strings.Contains(body.Messages[1].Content, `"type"`) && !strings.Contains(body.Messages[1].Content, `"question"`) {
+				raw = `{"title":"Handoff","summary":"A new host takes over","cite":[2]}`
+			}
 			if strings.Contains(body.Messages[0].Content, "changes") {
 				raw = `{"answer":"Proposed edit","cite":[2],"changes":[{"op":"update","index":1,"title":"` + sample.Title + `"}]}`
 			}
@@ -54,10 +61,14 @@ func TestChatWorkflow(t *testing.T) {
 		s.useModelServer(fake.URL, "")
 	}
 	p := profile.Standard()
+	if model == "demo" {
+		p.SharedPrompt = shared
+	}
 	p.Highlights, p.Chapters = false, false
 	p.Rules = []domain.ExtractionRule{testRule(sample.HostRule, sample.HostPrompt), testRule(sample.ClipRule, sample.ClipPrompt)}
 	_, e = s.create(context.Background(), "", "test", "subs", handover, &domain.Selection{Profile: &p, LLM: model, AI: true}, 0)
 	must(t, e)
+	p.SharedPrompt = "Edited after submission"
 	for range 2 {
 		j, e := s.take(context.Background())
 		must(t, e)
@@ -99,6 +110,9 @@ func TestChatWorkflow(t *testing.T) {
 		if request("2/chat/1", `{"action":"apply"}`) != "3" {
 			t.Fatal("draft applied twice")
 		}
+	}
+	if model == "demo" {
+		request("3/chat", `{"target":1,"model":"demo","polish":true}`)
 	}
 	must(t, s.db.Close())
 	s, e = open(dir)

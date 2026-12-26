@@ -55,7 +55,7 @@ func Unit(p *domain.Profile, key string, engine, minutes int) string {
 	if minutes > 0 {
 		prompt += liveUnitPrompt(minutes)
 	}
-	return prompt
+	return WithShared(prompt, p.SharedPrompt)
 }
 
 func Final(instruction string) string { return instruction + " /no_think" }

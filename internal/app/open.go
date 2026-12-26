@@ -34,7 +34,7 @@ func Open(dir string, cfg config.Settings, backend provider.ModelProvider, video
 	}
 	s.queries = db.New(s.db)
 	s.files = store.Files(dir)
-	s.Manager = profile.New(s.db)
+	s.Manager = profile.New(dir)
 	s.Catalog = library.New(s.db, s.files, &s.assetsMu)
 	s.Editor = chat.New(s.db, s.files, s.backend, s.retryDelays)
 	if err := s.initialize(); err != nil {
@@ -45,9 +45,6 @@ func Open(dir string, cfg config.Settings, backend provider.ModelProvider, video
 }
 
 func (s *Service) initialize() error {
-	if err := s.Manager.Seed(); err != nil {
-		return err
-	}
 	if err := s.pruneAudio(); err != nil {
 		return err
 	}

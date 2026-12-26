@@ -37,9 +37,10 @@ export type Rule = {
 export type Profile = {
   builtin?: boolean;
   rules?: Rule[] | null;
+  sharedPrompt?: string;
   chapterPrompt?: string;
   id: number;
-  revision: number;
+  etag?: string;
   name: string;
   default: boolean;
   commands: boolean;

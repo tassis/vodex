@@ -1,4 +1,5 @@
 {
+  "SharedTooLong": "共用 Prompt 最多 2,000 字，請縮短後再儲存。",
   "NameRequired": "請填寫簡短的設定檔名稱",
   "NeedAnalysis": "請至少選一項分析，或改選只保存逐字稿",
   "InvalidContext": "上下文範圍為 1 至 5 分鐘",

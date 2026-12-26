@@ -7,9 +7,30 @@
     p = $bindable(),
     readonly = false,
   }: { p: Profile; readonly?: boolean } = $props();
+  let sharedLength = $derived(Array.from(p.sharedPrompt ?? "").length);
 </script>
 
 <fieldset disabled={readonly}>
+  {#if !readonly || p.sharedPrompt}
+    <section class="shared">
+      <label>
+        共用 Prompt（選填）
+        <textarea
+          rows="4"
+          bind:value={p.sharedPrompt}
+          placeholder={"常駐觀眾「阿澄」有時會被轉錄成「阿成」，確定是同一人時統一寫作阿澄。\n標題保留遊戲術語，摘要優先交代笑點的起因。"}
+        ></textarea>
+      </label>
+      <div class="hint">
+        <small>
+          套用到規則擷取、精彩時刻、章節、對話和潤飾。逐字稿與原句保持不變。
+        </small>
+        <small class={{ excess: sharedLength > 2000 }}>
+          {sharedLength.toLocaleString()} / 2,000
+        </small>
+      </div>
+    </section>
+  {/if}
   <section>
     {#if p.rules}
       <RuleList bind:rules={p.rules} {readonly} />
@@ -127,6 +148,26 @@
     display: block;
     font-weight: 550;
     margin: 10px 0 4px;
+  }
+  .shared label {
+    margin-top: 0;
+    font-size: 14px;
+  }
+  .shared textarea {
+    line-height: 1.55;
+  }
+  .hint {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .hint small:last-child {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .hint .excess {
+    color: #ad460e;
   }
   .check {
     display: flex;

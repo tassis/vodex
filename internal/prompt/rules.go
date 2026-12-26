@@ -14,7 +14,7 @@ var (
 	intentRules   = "\n" + prompts.Text("intent")
 )
 
-func Rules(rules []domain.ExtractionRule, engine, minutes int) string {
+func Rules(rules []domain.ExtractionRule, shared string, engine, minutes int) string {
 	data, _ := json.Marshal(rules)
 	prompt := rulePrompt + string(data)
 	if engine >= 3 {
@@ -29,7 +29,7 @@ func Rules(rules []domain.ExtractionRule, engine, minutes int) string {
 	if minutes > 0 {
 		prompt += liveUnitPrompt(minutes)
 	}
-	return prompt
+	return WithShared(prompt, shared)
 }
 
 func RetryRules(original string, e error, first, last int) string {

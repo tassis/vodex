@@ -32,7 +32,6 @@ func TestSemanticExtractionQwen4(t *testing.T) {
 	p, err := profile.Factory()
 	must(t, err)
 	p.Highlights, p.Chapters = false, false
-	p.Revision = 1
 	_, e = s.create(context.Background(), "", "synthetic", "subs", semanticCaptions, &domain.Selection{Profile: &p, LLM: "qwen4", AI: true}, 0)
 	must(t, e)
 	expected := map[float64]string{10: p.Rules[0].Name, 76: p.Rules[0].Name, 120: p.Rules[1].Name}
@@ -65,7 +64,6 @@ func TestSemanticExtractionQwen4(t *testing.T) {
 func TestIntentOnly(t *testing.T) {
 	p, err := profile.Factory()
 	must(t, err)
-	p.Revision = 1
 	if len(p.Rules) != 2 || !p.Full || p.Rules[1].Keywords != "" {
 		t.Fatal("expected semantic defaults")
 	}

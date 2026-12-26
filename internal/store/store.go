@@ -66,7 +66,12 @@ func initialize(conn *sql.DB, dir string) error {
 	if err != nil {
 		return err
 	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, conn, files)
+	profiles := ProfilesDir(dir)
+	if err := os.MkdirAll(profiles, 0700); err != nil {
+		return err
+	}
+	provider, err := goose.NewProvider(goose.DialectSQLite3, conn, files,
+		goose.WithGoMigrations(goose.NewGoMigration(3, &goose.GoFunc{RunTx: migrateProfiles(profiles)}, nil)))
 	if err != nil {
 		return err
 	}

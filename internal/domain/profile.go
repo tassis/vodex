@@ -4,6 +4,7 @@ package domain
 import (
 	"errors"
 	"strings"
+	"unicode/utf8"
 
 	"vodex/assets/locale"
 )
@@ -46,13 +47,20 @@ func (m *Selection) Defaults() {
 // Store the effective rules with each analysis. Editing a preset never changes
 // a queued request, including requests waiting for their source transcript.
 type Profile struct {
-	Builtin       bool             `json:"builtin,omitempty"`
+	ProfileContent
+	ID      int64  `json:"id"`
+	Default bool   `json:"default"`
+	Builtin bool   `json:"builtin,omitempty"`
+	ETag    string `json:"etag,omitempty"`
+}
+
+// ProfileContent is the portable document. The file name and the local
+// default selection are independent of its analysis rules.
+type ProfileContent struct {
+	SharedPrompt  string           `json:"sharedPrompt,omitempty"`
 	Rules         []ExtractionRule `json:"rules"`
 	ChapterPrompt string           `json:"chapterPrompt,omitempty"`
-	ID            int64            `json:"id"`
-	Revision      int              `json:"revision"`
 	Name          string           `json:"name"`
-	Default       bool             `json:"default"`
 	Commands      bool             `json:"commands"`
 	Full          bool             `json:"full"`
 	Prompt        string           `json:"prompt"`
@@ -69,6 +77,10 @@ type Profile struct {
 
 func (p *Profile) Validate() error {
 	p.Name = strings.TrimSpace(p.Name)
+	p.SharedPrompt = strings.TrimSpace(p.SharedPrompt)
+	if utf8.RuneCountInString(p.SharedPrompt) > 2000 {
+		return errors.New(locale.Profile.SharedTooLong)
+	}
 	if p.Name == "" || len(p.Name) > 200 {
 		return errors.New(locale.Profile.NameRequired)
 	}

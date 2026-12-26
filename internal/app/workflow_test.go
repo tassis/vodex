@@ -170,10 +170,9 @@ func TestProfilePartialResume(t *testing.T) {
 	p.Default = false
 	p.ID, e = s.SaveProfile(context.Background(), p)
 	must(t, e)
-	p.Revision = 1
 	_, e = s.create(context.Background(), "", "test", "subs", sampleWorkflowSRT, &domain.Selection{AI: true, LLM: "demo", Profile: &p}, 0)
 	must(t, e)
-	_, e = s.db.Exec("DELETE FROM analysis_profiles WHERE id=?", p.ID)
+	_, e = s.DeleteProfile(context.Background(), p.ID)
 	must(t, e)
 	take := func() *job {
 		s.useModelServer(mac.URL, "")

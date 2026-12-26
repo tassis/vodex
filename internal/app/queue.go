@@ -81,6 +81,7 @@ func (s *Service) create(ctx context.Context, vid, title, mode, sub string, mode
 	models.Engine = currentEngine
 	if models.Profile != nil {
 		p := models.Profile
+		p.ETag = ""
 		if e := p.Validate(); e != nil {
 			return 0, e
 		}

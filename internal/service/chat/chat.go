@@ -206,8 +206,8 @@ func (s *Editor) AskChat(ctx context.Context, id int64, q domain.ChatRequest) (i
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
 	var jobID int64
-	var fingerprint string
-	if e := s.db.QueryRowContext(ctx, `SELECT j.id,t.fingerprint FROM jobs j JOIN analyses a ON a.job=j.id JOIN transcript_versions v ON v.id=a.version JOIN transcripts t ON t.id=v.asset WHERE j.id=? AND j.state='done'`, id).Scan(&jobID, &fingerprint); e != nil {
+	var fingerprint, shared string
+	if e := s.db.QueryRowContext(ctx, `SELECT j.id,t.fingerprint,coalesce(json_extract(j.models,'$.profile.sharedPrompt'),'') FROM jobs j JOIN analyses a ON a.job=j.id JOIN transcript_versions v ON v.id=a.version JOIN transcripts t ON t.id=v.asset WHERE j.id=? AND j.state='done'`, id).Scan(&jobID, &fingerprint, &shared); e != nil {
 		return 0, errors.New(locale.Chat.SelectAnalysis)
 	}
 	c, err := s.files.Read(fingerprint)
@@ -226,13 +226,13 @@ func (s *Editor) AskChat(ctx context.Context, id int64, q domain.ChatRequest) (i
 		if err != nil {
 			return 0, err
 		}
-		raw, err := s.chatCompletion(ctx, q.Model, prompt.Polish, msg)
+		raw, err := s.chatCompletion(ctx, q.Model, prompt.WithShared(prompt.Polish, shared), msg)
 		if err != nil {
 			return 0, err
 		}
 		turn, e = polishDraft(raw, q, allowed, c, events)
 	} else {
-		turn, e = s.answerChat(ctx, q, jobID, c, events)
+		turn, e = s.answerChat(ctx, q, jobID, c, events, shared)
 	}
 	if e != nil {
 		return 0, e
@@ -268,7 +268,7 @@ func (s *Editor) chatCompletion(ctx context.Context, model, instruction string, 
 	return raw, e
 }
 
-func (s *Editor) answerChat(ctx context.Context, q domain.ChatRequest, jobID int64, c []domain.Cue, events []domain.Marker) (chatTurn, error) {
+func (s *Editor) answerChat(ctx context.Context, q domain.ChatRequest, jobID int64, c []domain.Cue, events []domain.Marker, shared string) (chatTurn, error) {
 	allowed, lines, summaries, e := chatContext(c, events, q)
 	if e != nil {
 		return chatTurn{}, e
@@ -308,7 +308,7 @@ func (s *Editor) answerChat(ctx context.Context, q domain.ChatRequest, jobID int
 		return chatTurn{}, e
 	}
 	msg, _ := json.Marshal(map[string]any{"question": q.Question, "target": q.Target, "history": history, "lines": lines, "events": summaries, "totalLines": len(c), "totalEvents": len(events)})
-	raw, e := s.chatCompletion(ctx, q.Model, prompt.Chat, msg)
+	raw, e := s.chatCompletion(ctx, q.Model, prompt.WithShared(prompt.Chat, shared), msg)
 	if e != nil {
 		return chatTurn{}, e
 	}

@@ -4,6 +4,7 @@ package prompt
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"vodex/assets/prompts"
 	"vodex/internal/domain"
@@ -18,9 +19,19 @@ func DefaultRules() ([]domain.ExtractionRule, error) {
 
 // Keep the editorial guidance versioned with the engine for queued jobs.
 var (
-	timelineStyle = "\n" + prompts.Text("timeline-style")
-	chapterStyle  = "\n" + prompts.Text("chapter-style")
-	Polish        = fmt.Sprintf(prompts.Text("polish"), timelineStyle)
-	Chat          = prompts.Text("chat")
-	Decision      = prompts.Text("decision")
+	sharedTemplate = prompts.Text("shared")
+	timelineStyle  = "\n" + prompts.Text("timeline-style")
+	chapterStyle   = "\n" + prompts.Text("chapter-style")
+	Polish         = fmt.Sprintf(prompts.Text("polish"), timelineStyle)
+	Chat           = prompts.Text("chat")
+	Decision       = prompts.Text("decision")
 )
+
+// Keep the task's own output contract and model control suffix last.
+func WithShared(instruction, shared string) string {
+	shared = strings.TrimSpace(shared)
+	if shared == "" {
+		return instruction
+	}
+	return fmt.Sprintf(sharedTemplate, shared) + "\n\n" + instruction
+}

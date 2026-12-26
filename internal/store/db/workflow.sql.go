@@ -365,18 +365,6 @@ func (q *Queries) SaveVideo(ctx context.Context, arg SaveVideoParams) (int64, er
 	return id, err
 }
 
-const seedProfile = `-- name: SeedProfile :exec
-INSERT INTO analysis_profiles(data,chosen,builtin)
-SELECT CAST(?1 AS TEXT),NOT EXISTS(SELECT 1 FROM analysis_profiles WHERE chosen=1),1 WHERE true
-ON CONFLICT(builtin) WHERE builtin=1 DO UPDATE SET data=excluded.data
-WHERE analysis_profiles.data<>excluded.data
-`
-
-func (q *Queries) SeedProfile(ctx context.Context, data string) error {
-	_, err := q.db.ExecContext(ctx, seedProfile, data)
-	return err
-}
-
 const transcriptPage = `-- name: TranscriptPage :one
 SELECT coalesce(t.fingerprint,'') AS fingerprint,coalesce(v.producer,p.job) AS producer,
        p.ready,coalesce(src.live_chunks,p.live_chunks) AS chunks

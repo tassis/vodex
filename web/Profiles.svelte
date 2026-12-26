@@ -74,7 +74,6 @@
           ...draft,
           name: draft.name + " 副本",
           id: 0,
-          revision: 0,
           builtin: false,
           default: false,
         })}
@@ -82,10 +81,16 @@
       複製
     </button>
   </div>
+  {#if !presets.items[0]?.default && presets.items.length}
+    <p role="alert">
+      預設設定檔已移除或無法讀取。請修復檔案或重新指定預設，才能從 API
+      提交任務。
+    </p>
+  {/if}
   {#if msg}<p role="status">{msg}</p>{/if}
   {#if draft.builtin}
     <small class="info">
-      這是唯讀的內建設定檔。按「複製」即可自訂規則，原版會一直保留。
+      這是唯讀的內建設定檔。按「複製」即可填寫共用 Prompt 與自訂規則。
     </small>
   {:else}
     <label>設定檔名稱<input bind:value={draft.name} /></label>
@@ -98,7 +103,7 @@
       />設為新分析的預設設定檔
     </label>
     <small>
-      可跨影片選用。變更只影響之後建立的分析，已排程的任務和舊結果會保留原設定。
+      儲存會更新這份設定檔。已排程的任務和舊結果保留原設定。想保留兩份時，請先按「複製」。
     </small>
   {/if}
   <Rules bind:p={draft} readonly={draft.builtin} />
